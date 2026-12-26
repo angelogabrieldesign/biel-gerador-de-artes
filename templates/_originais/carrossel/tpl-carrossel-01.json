@@ -1,0 +1,45 @@
+{
+  "codigo": "tpl-carrossel-01",
+  "versao": 1,
+  "nome": "Carrossel 01 — bloco de cor sobre a foto",
+  "tipo": "carrossel",
+  "subtipo": "educativo",
+  "largura": 1080,
+  "altura": 1350,
+  "amarracao": "universal",
+  "slots": [
+    {
+      "slot": "texto",
+      "tipo": "texto",
+      "obrigatorio": true,
+      "max_caracteres": 180,
+      "descricao": "o texto do quadro, dentro do bloco de cor"
+    },
+    {
+      "slot": "apoio",
+      "tipo": "texto",
+      "obrigatorio": false,
+      "max_caracteres": 90,
+      "descricao": "bloco claro embaixo: a virada da frase ou o convite do último quadro"
+    },
+    {
+      "slot": "assinatura",
+      "tipo": "texto",
+      "obrigatorio": false,
+      "max_caracteres": 60,
+      "descricao": "rodapé: nome e especialidade do cliente"
+    },
+    {
+      "slot": "foto",
+      "tipo": "imagem",
+      "obrigatorio": false,
+      "descricao": "fundo do quadro; sem foto, fica a cor da marca"
+    },
+    {
+      "slot": "logo",
+      "tipo": "logo",
+      "obrigatorio": false,
+      "descricao": "logo horizontal, no rodapé à esquerda"
+    }
+  ]
+}

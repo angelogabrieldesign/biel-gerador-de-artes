@@ -1,0 +1,29 @@
+<!--
+  tpl-card-branco — a TELA EM BRANCO do editor, 1080×1350 (feed) (pacote "área de trabalho", 26/09/2026).
+
+  Pedido dele: "criar um modelo do zero". Não é modelo da grade (não tem .json): é o desenho
+  de onde nasce o modelo feito do zero — fundo na cor da marca e a foto opcional. Tudo o mais
+  (títulos, textos de apoio, retângulos, degradê, logo, card, imagens) entra pelo editor como
+  elemento adicionado, e os textos adicionados viram os campos da copy no estúdio.
+-->
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: var(--largura); height: var(--altura); overflow: hidden; }
+  body {
+    position: relative;
+    background: var(--carrossel_fundo, var(--background_primary, #151515));
+    font-family: var(--body-font), sans-serif;
+    color: var(--text_primary, #fff);
+  }
+  /* A foto da peça, se houver — mesmo enquadramento dos outros modelos (zoom e mira). */
+  .foto {
+    position: absolute; inset: 0;
+    background-image: var(--foto-url);
+    background-size: cover;
+    background-position: var(--foto-x, 50%) var(--foto-y, 30%);
+    transform: scale(var(--foto-zoom, 1));
+    transform-origin: var(--foto-x, 50%) var(--foto-y, 30%);
+  }
+  body.sem-foto .foto { display: none; }
+</style>
+<div class="foto"></div>

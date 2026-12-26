@@ -1,0 +1,16 @@
+{
+  "_uso": "Casos de 'é o mesmo cliente?' que o Biel precisa acertar. Nomes inventados, com a forma dos nomes que o app precisa distinguir.",
+  "_origem": "Dr. Exemplo x Dra. Segunda: dois nomes parecidos que não são a mesma pessoa. Pessoa Exemplo Oito e Pessoa Exemplo Nove: grafias diferentes da mesma pessoa.",
+  "casos": [
+    { "a": "Dr. Exemplo", "b": "Dr Exemplo", "mesma": true },
+    { "a": "Dr. Exemplo", "b": "Dra. Segunda", "mesma": false },
+    { "a": "Segunda", "b": "Dra. Segunda", "mesma": true },
+    { "a": "PESSOA EXEMPLO OITO", "b": "Dra Pessoa Exemplo Oito", "mesma": true },
+    { "a": "Cliente Nove", "b": "Dr Cliente Nove", "mesma": true },
+    { "a": "Dra. Terceira", "b": "Dra Terceira", "mesma": true },
+    { "a": "Dr. Exemplo Cinco", "b": "Dr. Cliente Seis", "mesma": false },
+    { "a": "Dra. Terceira", "b": "Dra. Cliente Sete", "mesma": false },
+    { "a": "Drs. Clínica Exemplo", "b": "Clínica Exemplo", "mesma": true },
+    { "a": "Dr. Ra", "b": "Dr. Exemplo", "mesma": false }
+  ]
+}

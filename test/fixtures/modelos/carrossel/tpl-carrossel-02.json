@@ -1,0 +1,325 @@
+{
+  "codigo": "tpl-carrossel-02",
+  "versao": 1,
+  "nome": "Carrossel de exemplo",
+  "tipo": "carrossel",
+  "subtipo": "do figma",
+  "largura": 1080,
+  "altura": 1350,
+  "amarracao": "universal",
+  "base": "tpl-carrossel-branco",
+  "slots": [],
+  "figma": {
+    "url": "https://www.figma.com/design/EXEMPLO000000000000000/Exemplo?node-id=1-2",
+    "frame": "Exemplo"
+  },
+  "elementos": [
+    {
+      "id": "el-1",
+      "tipo": "retangulo",
+      "x": 1,
+      "y": -17,
+      "largura": 1080,
+      "altura": 1350,
+      "fundo": {
+        "tipo": "cor",
+        "cor": "background_primary|#4e4a3e",
+        "alfa": 100
+      },
+      "raio": 0,
+      "forma": "retangulo",
+      "opacidade": 100,
+      "camada": "atras"
+    },
+    {
+      "id": "el-2",
+      "tipo": "foto",
+      "x": -177,
+      "y": 0,
+      "largura": 1435,
+      "altura": 674,
+      "forma": "retangulo",
+      "raio": 0,
+      "opacidade": 100,
+      "camada": "atras"
+    },
+    {
+      "id": "el-3",
+      "tipo": "arroba",
+      "x": 359,
+      "y": 48,
+      "largura": 364,
+      "corpo": 26,
+      "peso": 400,
+      "fonte": "body",
+      "cor": "text_primary|#ffffff",
+      "alinhamento": "esquerda",
+      "caixaAlta": false,
+      "letra": 41,
+      "opacidade": 100,
+      "camada": "atras"
+    },
+    {
+      "id": "el-4",
+      "tipo": "foto",
+      "x": -177,
+      "y": 675,
+      "largura": 1435,
+      "altura": 710,
+      "forma": "retangulo",
+      "raio": 0,
+      "opacidade": 100,
+      "camada": "atras"
+    },
+    {
+      "id": "el-6",
+      "tipo": "retangulo",
+      "x": 73,
+      "y": 637,
+      "largura": 935,
+      "altura": 76,
+      "fundo": {
+        "tipo": "cor",
+        "cor": "accent|#a70c38",
+        "alfa": 100
+      },
+      "raio": 0,
+      "forma": "retangulo",
+      "opacidade": 100,
+      "camada": "atras"
+    },
+    {
+      "id": "el-7",
+      "tipo": "texto",
+      "x": 141,
+      "y": 637,
+      "slot": "titulo_1",
+      "largura": 800,
+      "fonte": "headline",
+      "peso": 600,
+      "corpo": 38,
+      "cor": "text_primary|#ffffff",
+      "alinhamento": "centro",
+      "caixaAlta": false,
+      "exemplo": "10 anos | Fornada | 6 da manhã de segunda",
+      "altura": 76,
+      "sobre": "el-6",
+      "opacidade": 100,
+      "camada": "atras"
+    }
+  ],
+  "estilos": {
+    "titulo_1": {
+      "letra": -1,
+      "linha": 115
+    }
+  },
+  "posicoes": {
+    "capa": {
+      "elementos": [
+        {
+          "id": "el-1",
+          "tipo": "retangulo",
+          "x": 0,
+          "y": 0,
+          "largura": 1080,
+          "altura": 1350,
+          "fundo": {
+            "tipo": "cor",
+            "cor": "background_primary|#4e4a3e",
+            "alfa": 100
+          },
+          "raio": 0,
+          "forma": "retangulo",
+          "opacidade": 100,
+          "camada": "atras"
+        },
+        {
+          "id": "el-2",
+          "tipo": "foto",
+          "x": -177,
+          "y": 0,
+          "largura": 1435,
+          "altura": 639,
+          "forma": "retangulo",
+          "raio": 0,
+          "opacidade": 100,
+          "camada": "atras"
+        },
+        {
+          "id": "el-3",
+          "tipo": "arroba",
+          "x": 359,
+          "y": 48,
+          "largura": 364,
+          "corpo": 26,
+          "peso": 400,
+          "fonte": "body",
+          "cor": "text_primary|#ffffff",
+          "alinhamento": "esquerda",
+          "caixaAlta": false,
+          "letra": 41,
+          "opacidade": 100,
+          "camada": "atras"
+        },
+        {
+          "id": "el-4",
+          "tipo": "foto",
+          "x": -177,
+          "y": 640,
+          "largura": 1435,
+          "altura": 710,
+          "forma": "retangulo",
+          "raio": 0,
+          "opacidade": 100,
+          "camada": "atras"
+        },
+        {
+          "id": "el-6",
+          "tipo": "retangulo",
+          "x": 73,
+          "y": 637,
+          "largura": 935,
+          "altura": 76,
+          "fundo": {
+            "tipo": "cor",
+            "cor": "accent|#a70c38",
+            "alfa": 100
+          },
+          "raio": 0,
+          "forma": "retangulo",
+          "opacidade": 100,
+          "camada": "atras"
+        },
+        {
+          "id": "el-7",
+          "tipo": "texto",
+          "x": 141,
+          "y": 637,
+          "slot": "titulo_1",
+          "largura": 800,
+          "fonte": "headline",
+          "peso": 600,
+          "corpo": 38,
+          "cor": "text_primary|#ffffff",
+          "alinhamento": "centro",
+          "caixaAlta": false,
+          "exemplo": "10 anos | Fornada | 6 da manhã de segunda",
+          "altura": 76,
+          "opacidade": 100,
+          "camada": "atras",
+          "sobre": "el-6"
+        }
+      ],
+      "estilos": {
+        "titulo_1": {
+          "letra": -1,
+          "linha": 115
+        }
+      }
+    },
+    "final": {
+      "elementos": [
+        {
+          "id": "el-1",
+          "tipo": "retangulo",
+          "x": 0,
+          "y": 0,
+          "largura": 1080,
+          "altura": 1350,
+          "fundo": {
+            "tipo": "cor",
+            "cor": "background_primary|#4e4a3e",
+            "alfa": 100
+          },
+          "raio": 0,
+          "forma": "retangulo",
+          "opacidade": 100,
+          "camada": "atras"
+        },
+        {
+          "id": "el-2",
+          "tipo": "foto",
+          "x": -177,
+          "y": 0,
+          "largura": 1435,
+          "altura": 639,
+          "forma": "retangulo",
+          "raio": 0,
+          "opacidade": 100,
+          "camada": "atras"
+        },
+        {
+          "id": "el-3",
+          "tipo": "foto",
+          "x": -177,
+          "y": 640,
+          "largura": 1435,
+          "altura": 710,
+          "forma": "retangulo",
+          "raio": 0,
+          "opacidade": 100,
+          "camada": "atras"
+        },
+        {
+          "id": "el-5",
+          "tipo": "retangulo",
+          "x": 73,
+          "y": 637,
+          "largura": 935,
+          "altura": 76,
+          "fundo": {
+            "tipo": "cor",
+            "cor": "accent|#a70c38",
+            "alfa": 100
+          },
+          "raio": 0,
+          "forma": "retangulo",
+          "opacidade": 100,
+          "camada": "atras"
+        },
+        {
+          "id": "el-6",
+          "tipo": "texto",
+          "x": 141,
+          "y": 637,
+          "slot": "titulo_1",
+          "largura": 800,
+          "fonte": "headline",
+          "peso": 600,
+          "corpo": 38,
+          "cor": "text_primary|#ffffff",
+          "alinhamento": "centro",
+          "caixaAlta": false,
+          "exemplo": "10 anos | Fornada | 6 da manhã de segunda",
+          "altura": 76,
+          "opacidade": 100,
+          "camada": "atras",
+          "sobre": "el-5"
+        },
+        {
+          "id": "el-7",
+          "tipo": "arroba",
+          "x": 358,
+          "y": 48,
+          "largura": 364,
+          "corpo": 26,
+          "peso": 400,
+          "fonte": "body",
+          "cor": "text_primary|#ffffff",
+          "alinhamento": "esquerda",
+          "caixaAlta": false,
+          "letra": 41,
+          "opacidade": 100,
+          "camada": "atras"
+        }
+      ],
+      "estilos": {
+        "titulo_1": {
+          "letra": -1,
+          "linha": 115
+        }
+      }
+    }
+  }
+}

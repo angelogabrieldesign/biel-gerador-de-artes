@@ -1,0 +1,1766 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>Biel - Gerador de Artes</title>
+<style>
+  /* O visual do app de design (Montserrat, grafite com o relevo, fundo claro quadriculado,
+     verde com o canto recortado) — pedido dele em 23/09/2026: "deixar ela com o mesmo visual
+     do app-design".
+     A tela continua neutra em relação ao CLIENTE: quem tem a cara do cliente é a arte.
+
+     Os nomes das variáveis ficaram os antigos para o app.js e o painel.js, que as usam
+     em estilo inline, continuarem certos: `--azul` agora é o verde de ação do app de design,
+     `--azul-claro` o verde escuro de foco/seleção, e `--ok` o azul-marinho do "Enviar". */
+  @font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 100 900; src: url('fontes/montserrat-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Montserrat'; font-style: italic; font-weight: 100 900; src: url('fontes/montserrat-italic.woff2') format('woff2'); }
+  :root {
+    --fundo: #dbdbdb;
+    --painel: #ffffff;
+    --painel-2: #f2f2f4;
+    --borda: #d6d6d9;
+    --texto: #1b1b1d;
+    --suave: #6b6b70;
+    --azul: #1fae55;
+    --azul-claro: #12813d;
+    --ok: #1a2948;
+    --alerta: #d98a00;
+    --erro: #c8413b;
+    --escuro: #202123;
+    --papel: #f4f4f4;
+    --verde-claro: #e3f7ea;
+    --verde-neon: #4be083;
+    --curva: cubic-bezier(.2, .8, .2, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font: 500 14px/1.5 'Montserrat', system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+    background: var(--fundo); color: var(--texto);
+    display: grid; grid-template-columns: 420px 1fr; height: 100vh; overflow: hidden;
+  }
+
+  /* ------------------------------------------------------------- coluna esquerda */
+  .controles { background: var(--painel); border-right: 1px solid var(--borda); overflow-y: auto; padding: 20px; }
+  .titulo { font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+  .subtitulo { font-size: 12px; color: var(--suave); margin-top: 2px; }
+
+  fieldset { border: none; margin-top: 22px; }
+  legend, .rotulo-secao {
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: .12em;
+    color: var(--suave); font-weight: 700; margin-bottom: 10px;
+  }
+
+  label { display: block; font-size: 12px; color: var(--suave); margin: 12px 0 5px; }
+  /* `number` entra na mesma regra: sem isso ele nasce com o desenho padrão do
+     navegador — caixa branca e texto preto no meio da tela escura. */
+  input[type=text], input[type=search], input[type=number], select, textarea {
+    width: 100%; padding: 9px 11px; font: inherit; font-size: 13px;
+    background: var(--painel-2); color: var(--texto);
+    border: 1px solid var(--borda); border-radius: 7px;
+  }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--azul-claro); outline-offset: -1px; }
+  textarea { resize: vertical; min-height: 58px; }
+
+  .conta { font-size: 11px; color: var(--suave); text-align: right; margin-top: 3px; }
+  .conta.estourou { color: var(--erro); font-weight: 600; }
+
+  button {
+    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    padding: 9px 14px; border-radius: 7px; border: 1px solid var(--borda);
+    background: var(--painel-2); color: var(--texto);
+  }
+  button:hover:not(:disabled) { border-color: var(--azul-claro); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  /* Botão de escolha (Foto | Logo): o que está valendo fica aceso, senão não há
+     como saber qual dos dois o card está usando. */
+  button.ativo { background: var(--azul); border-color: var(--azul); }
+  button.principal { background: var(--azul); border-color: var(--azul); }
+  button.principal:hover:not(:disabled) { background: var(--azul-claro); }
+  button.ok { background: var(--ok); border-color: var(--ok); }
+
+  .linha { display: flex; gap: 8px; }
+  .linha > * { flex: 1; }
+  .linha.solta > * { flex: none; }
+  /* 29/09/2026, relato dele (print do PC): o painel rolava para o LADO — a fileira da foto não
+     quebrava e empurrava tudo (824 px num painel de 420). Fileira de botões quebra linha; o painel
+     nunca rola para o lado; campo e botão cabem na largura. */
+  .linha.solta { flex-wrap: wrap; }
+  .controles { overflow-x: hidden; }
+  .controles input, .controles textarea, .controles select { max-width: 100%; box-sizing: border-box; min-width: 0; }
+  .controles button { max-width: 100%; }
+  .linha > * { min-width: 0; }
+  /* as ações da foto e os arquivos de identidade: grade de colunas iguais, o texto encolhe junto */
+  .grade-botoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .grade-botoes.grade-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
+  .grade-botoes > button { width: 100%; padding-left: 6px; padding-right: 6px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .grade-botoes > button.escondido { display: none; }
+  .grade-botoes #logoPreview { width: 100% !important; height: 36px !important; }
+
+  /* Acervo de fotos: miniatura é o único jeito de escolher foto sem abrir cada uma */
+  .fotos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 8px; }
+  .fotos .item {
+    position: relative; aspect-ratio: 1; border-radius: 7px; overflow: hidden;
+    border: 2px solid transparent; cursor: pointer; background: var(--painel-2);
+  }
+  .fotos .item img { width: 100%; height: 100%; object-fit: cover; }
+  .fotos .item.ativa { border-color: var(--azul-claro); }
+  /* 16/10/2026: apagar a foto do acervo — aparece ao passar o mouse; 1º clique pergunta */
+  .fotos .item { position: relative; }
+  .fotos .item .apagar-foto { position: absolute; top: 3px; right: 3px; z-index: 2; padding: 1px 5px; font-size: 10px; line-height: 1.4;
+    border-radius: 4px; border: 0; background: rgba(0,0,0,.65); color: #fff; cursor: pointer; opacity: 0; transition: opacity .12s; min-width: 0; }
+  .fotos .item .apagar-foto { opacity: .85; }
+  .fotos .item:hover .apagar-foto, .fotos .item .apagar-foto.confirmar { opacity: 1; }
+  /* 16/10/2026: a folha "Gerenciar fotos do cliente" */
+  .gerenciar-fotos { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; max-height: 60vh; overflow-y: auto; margin-top: 10px; }
+  .gerenciar-fotos label { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; border: 2px solid transparent; cursor: pointer; background: var(--painel-2); }
+  .gerenciar-fotos label.marcada { border-color: var(--erro, #c0392b); }
+  .gerenciar-fotos img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .gerenciar-fotos input { position: absolute; top: 6px; left: 6px; width: 18px; height: 18px; }
+  .gerenciar-fotos small { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.65); color: #fff; font-size: 10px; padding: 2px 4px; }
+  .fotos .item .apagar-foto.confirmar { background: var(--erro, #c0392b); }
+  .fotos .item.bloqueada .apagar-foto { cursor: pointer; }
+  .fotos .item.bloqueada { opacity: .35; cursor: not-allowed; }
+  .fotos .item .tag {
+    position: absolute; left: 0; right: 0; bottom: 0; font-size: 9px; text-align: center;
+    background: rgba(0,0,0,.72); padding: 2px;
+  }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; padding: 5px 10px; border-radius: 999px;
+    background: var(--painel-2); border: 1px solid var(--borda); color: var(--suave);
+  }
+  .chip.bom { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+  .chip.ruim { color: var(--erro); border-color: color-mix(in srgb, var(--erro) 45%, transparent); }
+
+  /* Pesquisar e filtrar as demandas (30/09/2026): busca por palavra e status em botões. */
+  #chaveSoTexto button { font-size: 11px; padding: 5px 10px; }
+  #alinharBotoes button { padding: 6px 9px; line-height: 0; }
+  #alinharAlvo button { font-size: 11px; padding: 5px 10px; }
+  #acervo.soltando { outline: 2px dashed var(--acento, #1558c0); outline-offset: 4px; border-radius: 8px; }
+  .filtro-demandas { display: grid; gap: 6px; margin: 8px 0 6px; }
+  .filtro-demandas input[type=search] { width: 100%; }
+  .filtro-demandas .chips-status { display: flex; flex-wrap: wrap; gap: 5px; }
+  .filtro-demandas .chips-status button { font-size: 10.5px; padding: 4px 9px; border-radius: 999px; }
+  .filtro-demandas .chips-status button.ativo { background: var(--acento, #1558c0); color: #fff; border-color: transparent; }
+  .filtro-demandas .contagem { font-size: 10.5px; }
+  /* os filtros prontos do lote (9.2b): a mesma cara dos status, numa linha própria */
+  .filtro-demandas .chips-prontos { display: flex; flex-wrap: wrap; gap: 5px; }
+  .filtro-demandas .chips-prontos button { font-size: 10.5px; padding: 4px 9px; border-radius: 999px; }
+  .filtro-demandas .chips-prontos button.ativo { background: var(--acento, #1558c0); color: #fff; border-color: transparent; }
+  .filtro-demandas .chips-prontos select { font-size: 10.5px; padding: 4px 9px; border-radius: 999px; width: auto; }
+  .filtro-demandas .chips-prontos select.ativo { background: var(--acento, #1558c0); color: #fff; border-color: transparent; }
+
+  /* O lote no painel (Story 9.2b): caixa por demanda, ações, barra e o resultado de cada uma. */
+  .demanda .marcar-lote { flex: none; width: 16px; height: 16px; margin: 0; cursor: pointer; accent-color: var(--azul); }
+  .lote-painel { display: grid; gap: 8px; margin: 2px 0 8px; }
+  .lote-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .lote-acoes button { font-size: 11px; padding: 6px 12px; }
+  .lote-acoes .contador { font-size: 11px; font-weight: 700; color: var(--suave); font-variant-numeric: tabular-nums; margin-right: 4px; }
+  .lote-caixa { display: grid; gap: 8px; padding: 12px 14px; background: var(--painel); border-radius: 0 14px 0 14px; box-shadow: -8px 10px 0 -6px rgba(0,0,0,.1), 0 1px 2px rgba(0,0,0,.05); }
+  .lote-topo { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+  .lote-topo b { flex: 1; min-width: 0; }
+  .lote-topo button { flex: none; font-size: 11px; padding: 5px 12px; }
+  .lote-barra { height: 4px; border-radius: 999px; background: var(--borda); overflow: hidden; }
+  .lote-barra i { display: block; height: 100%; background: var(--azul); transition: width .3s var(--curva); }
+  /* .lote-painel na frente: o `.aviso` (max-width 640px) vem depois e ganhava — a pergunta quebrava em duas
+     linhas com a caixa vazia ao lado (QA 9.2b) */
+  .lote-painel .lote-pergunta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: none; }
+  .lote-pergunta span { flex: 1; min-width: 200px; }
+  .lote-pergunta button { font-size: 11px; padding: 5px 12px; }
+  .lote-itens { display: grid; gap: 2px; }
+  .lote-item { display: flex; align-items: baseline; gap: 10px; padding: 5px 6px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+  .lote-item:hover { background: var(--papel); }
+  .lote-item.sem-link { cursor: default; }
+  .lote-item .selo { flex: none; width: 150px; font-size: 11px; font-weight: 700; color: var(--suave); }
+  .lote-item.s-pronta .selo { color: var(--azul-claro); }
+  .lote-item.s-aviso .selo { color: #8a5800; }
+  .lote-item.s-precisa .selo { color: var(--erro); }
+  .lote-item .quem { flex: 1; min-width: 0; }
+  .lote-item .quem small { display: block; color: var(--suave); font-size: 10.5px; }
+  .lote-item .quem small.motivo { color: inherit; opacity: .8; }
+  .lote-item .tempo { flex: none; font-size: 10.5px; color: var(--suave); font-variant-numeric: tabular-nums; }
+  .chip-lote { cursor: pointer; }
+
+  /* A revisão do lote, peça a peça (Story 9.3b): a tela inteira por cima do painel — a peça grande no
+     meio, a conferência e as ações na lateral, no visual do painel (branco, canto recortado, verde).
+     Abaixo das folhas (30), da atividade (35) e da tela cheia (.revisao, 40). */
+  .revisao-lote { position: fixed; inset: 0; z-index: 25; background: var(--fundo); display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+  .rl-topo { display: flex; align-items: center; gap: 10px; padding: 12px 18px; background: var(--escuro); color: #e6e6ea; min-width: 0; }
+  .rl-topo button { flex: none; font-size: 11px; padding: 6px 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.18); color: #eee; }
+  .rl-topo .chip { flex: none; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16); color: #e6e6ea; font-variant-numeric: tabular-nums; }
+  .rl-quem { flex: 1; min-width: 0; display: grid; }
+  .rl-quem b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rl-quem small { font-size: 11px; color: #a8a8ae; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rl-corpo { display: grid; grid-template-columns: minmax(0, 1fr) 340px; min-height: 0; }
+  .rl-palco { position: relative; display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 0; padding: 18px; gap: 10px; }
+  .rl-travado { align-self: center; max-width: none; }
+  .rl-faixa { display: flex; align-items: center; gap: 14px; overflow-x: auto; padding: 8px 40%; height: 100%; scroll-behavior: smooth; }
+  .rl-card { position: relative; flex: none; height: 62%; border-radius: 8px; overflow: hidden; background: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.12); cursor: pointer; opacity: .6; transition: height .25s var(--curva), opacity .25s; }
+  .rl-card.ativo { height: 92%; opacity: 1; box-shadow: 0 20px 50px rgba(0,0,0,.22); cursor: default; }
+  .rl-card img { width: 100%; height: 100%; display: block; object-fit: contain; }
+  .rl-card.rl-comparando { display: flex; gap: 4px; background: transparent; }
+  .rl-card.rl-comparando img { width: 50%; }
+  .rl-card.rl-comparando img.rl-antes { order: -1; opacity: .85; outline: 2px dashed rgba(0,0,0,.25); outline-offset: -2px; }
+  #rlPorque input { width: 100%; }
+  .rl-anterior { display: flex; flex-direction: column; gap: 4px; }
+  .rl-card figcaption { position: absolute; left: 8px; bottom: 8px; font-size: 10.5px; font-weight: 700; color: #fff; background: rgba(0,0,0,.55); border-radius: 999px; padding: 1px 8px; }
+  .rl-selo { position: absolute; top: 8px; left: 8px; right: 8px; width: max-content; max-width: calc(100% - 16px); font-size: 10.5px; font-weight: 700; color: #fff; background: rgba(18,129,61,.92); border-radius: 999px; padding: 2px 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rl-sumiu { width: 100%; height: 100%; display: grid; place-items: center; padding: 16px; text-align: center; font-size: 12px; font-weight: 700; color: var(--erro); background: var(--papel); }
+  .rl-precisa { align-self: center; display: grid; gap: 10px; justify-items: start; max-width: 520px; padding: 22px 24px; background: var(--painel); border-radius: 0 14px 0 14px; box-shadow: -8px 10px 0 -6px rgba(0,0,0,.1); }
+  .rl-precisa b { color: var(--erro); }
+  .rl-precisa small { color: var(--suave); font-size: 11px; }
+  .rl-lateral { background: var(--painel); border-left: 1px solid var(--borda); overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .rl-bloco { display: grid; gap: 4px; min-width: 0; }
+  .rl-bloco .rotulo-secao { margin-bottom: 2px; }
+  .rl-bloco .conf-item { display: flex; gap: 8px; align-items: baseline; font-size: 12px; overflow-wrap: anywhere; }
+  .rl-bloco .conf-erro b { color: var(--erro); }
+  .rl-bloco .conf-aviso b { color: #8a5800; }
+  .rl-bloco .conf-ok b { color: var(--azul-claro); }
+  .rl-porque { font-size: 12px; overflow-wrap: anywhere; }
+  .rl-bloco small { font-size: 11px; color: var(--suave); overflow-wrap: anywhere; }
+  .rl-selo-linha { font-size: 11.5px; color: var(--azul-claro); overflow-wrap: anywhere; }
+  .rl-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .rl-acoes button { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11.5px; line-height: 1.3; padding: 7px 10px; min-width: 0; text-align: left; }
+  /* quebra em duas linhas em vez de cortar ("Ajustar no estúdio", "abrir a tarefa no ClickUp") */
+  .rl-acoes button span { min-width: 0; overflow-wrap: anywhere; }
+  /* O envio das aprovadas (Story 9.4b): o bloco na caixa do lote, a linha da revisão e a conferência final. */
+  .envio-bloco { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--borda); }
+  .envio-bloco .lote-topo b { font-weight: 700; }
+  .lote-barra.envio i { background: var(--azul-claro); }
+  .lote-painel .envio-recado { max-width: none; }
+  .envio-item { align-items: center; cursor: default; }
+  .envio-item .selo { width: 130px; }
+  .envio-item.e-enviada .selo { color: var(--azul-claro); }
+  .envio-item.e-sem-aviso .selo { color: #8a5800; }
+  .envio-item.e-falhou .selo { color: var(--erro); }
+  .envio-item .quem small.motivo { overflow-wrap: anywhere; }
+  .envio-botoes { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 46%; }
+  .envio-botoes button { font-size: 10.5px; padding: 4px 9px; }
+  .rl-envio { align-self: center; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: 100%; font-size: 12px; font-weight: 700; padding: 8px 12px; border-radius: 7px; background: var(--painel); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .rl-envio span { min-width: 0; overflow-wrap: anywhere; }
+  .rl-envio button { flex: none; font-size: 11px; padding: 5px 12px; }
+  .rl-trancada { max-width: none; overflow-wrap: anywhere; }
+  .folha .caixa.envio-caixa { max-width: 680px; display: grid; gap: 10px; }
+  .folha .envio-caixa .aviso { margin: 0; max-width: none; }
+  .envio-copy { font-size: 11.5px; color: var(--suave); }
+  .envio-lista { display: grid; gap: 6px; max-height: 46vh; overflow-y: auto; }
+  .envio-linha { display: grid; gap: 1px; padding: 7px 10px; border-radius: 8px; background: var(--painel-2); min-width: 0; }
+  .envio-linha b { font-size: 12.5px; overflow-wrap: anywhere; }
+  .envio-linha small { font-size: 11px; color: var(--suave); overflow-wrap: anywhere; }
+  .envio-linha.destaque { outline: 2px solid color-mix(in srgb, var(--erro) 55%, transparent); }
+  .envio-linha small.envio-destaque { color: var(--erro); font-weight: 700; }
+  .envio-confira { color: var(--erro); }
+  .envio-pergunta { font-size: 13px; font-weight: 700; }
+  .rl-acoes kbd { flex: none; font: 700 10px/1 'Montserrat', system-ui, sans-serif; padding: 2px 5px; border-radius: 4px; border: 1px solid currentColor; opacity: .7; }
+  .rl-dica { font-size: 10.5px; color: var(--suave); }
+  .revisao-lote .aviso { max-width: none; overflow-wrap: anywhere; }
+  .rl-confirmar ul { margin: 6px 0 8px 16px; font-size: 12px; }
+  #rlCopy { display: block; }
+  #rlCopy button { margin-top: 6px; font-size: 11px; }
+  /* Lista de demandas abertas: escolher na lista evita copiar id à mão. */
+  #listaCapas { margin-top: 8px; display: grid; gap: 4px; max-height: 190px; overflow-y: auto; }
+  #listaCapas button {
+    text-align: left; font-size: 11px; font-weight: 500; padding: 7px 9px; line-height: 1.35;
+  }
+  #listaCapas button b { display: block; font-size: 10px; color: var(--suave); font-weight: 600; }
+  /* A frase da capa aparece na lista: é ela que diz se a demanda é esta. */
+  #listaCapas button i {
+    display: block; font-style: normal; font-size: 10.5px;
+    color: var(--azul-claro); margin-top: 3px;
+  }
+
+  #pastasDrive { display: grid; gap: 4px; margin-top: 8px; }
+  #pastasDrive button { text-align: left; font-size: 11px; font-weight: 500; padding: 6px 9px; }
+
+  /* Perguntar em vez de guardar sozinho. */
+  #guardarFoto {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-top: 8px; padding: 8px 10px; border-radius: 7px; font-size: 11px;
+    background: color-mix(in srgb, var(--azul) 14%, transparent); color: var(--texto);
+  }
+  #guardarFoto span { flex: 1; min-width: 120px; }
+  #guardarFoto select, #guardarFoto button { width: auto; font-size: 11px; padding: 5px 8px; }
+
+  /* --------------------------------------------------------------- coluna direita */
+  /* O formato da arte vem do MODELO, não do CSS: capa de Reels é 1080x1920, card de feed
+     é 1080x1350. O app.js troca estas duas variáveis ao escolher o modelo, e tudo que
+     depende do formato (moldura, prévia viva, guia da área segura) acompanha. */
+  .palco { --arte-l: 1080; --arte-a: 1920; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; gap: 14px; overflow: hidden; }
+  .moldura {
+    position: relative; height: calc(100vh - 150px); aspect-ratio: var(--arte-l) / var(--arte-a);
+    background: #000; border-radius: 10px; overflow: hidden;
+    box-shadow: 0 18px 50px rgba(0,0,0,.55); border: 1px solid var(--borda);
+  }
+  .faixa-cards { display: flex; gap: 10px; align-items: flex-end; max-width: 100%; overflow-x: auto; overflow-y: visible; padding: 14px 8px 2px; }
+  .faixa-cards .mini { position: relative; flex: 0 0 auto; width: 70px; text-align: center; font-size: 11px; color: #bbb; cursor: pointer; border-left: 3px solid transparent; padding-left: 3px; }
+  .faixa-cards .mini.cai { border-left-color: var(--azul); }
+  .faixa-cards .mini.arrastando { opacity: .4; }
+  .faixa-cards .tela { width: 64px; height: calc(var(--mini-a, 80) * 1px); border-radius: 5px; overflow: hidden; background: #000; border: 2px solid transparent; box-sizing: content-box; }
+  .faixa-cards .mini.atual .tela { border-color: var(--azul); }
+  .faixa-cards .tela iframe { border: 0; transform: scale(var(--mini-escala, .06)); transform-origin: top left; pointer-events: none; display: block; }
+  .faixa-cards .selo { position: absolute; top: -7px; right: -6px; z-index: 2; border-radius: 999px; font-size: 10px; font-weight: 700; padding: 0 5px; line-height: 16px; color: #fff; background: #e5484d; white-space: nowrap; }
+  .faixa-cards .selo.neutro { background: #44464d; }
+  .faixa-cards .num { display: block; margin-top: 4px; }
+  .palco.com-faixa .moldura { height: calc(100vh - 150px - 150px); }
+  .relatorio-cards { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 100%; font-size: 12px; }
+  .relatorio-cards .ok { color: var(--verde-neon, #7ee08a); font-weight: 600; }
+  .relatorio-cards .problema { color: #ff9c97 !important; border-color: rgba(255,156,151,.45) !important; font-size: 12px; padding: 4px 10px; }
+  .relatorio-cards .acao { font-size: 12px; padding: 4px 10px; font-weight: 700; }
+  .palco > div.todos-cards { position: absolute; inset: 0; z-index: 5; background: rgba(14,14,16,.97); display: flex; flex-direction: column; padding: 18px 24px; }
+  .todos-cards .topo { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; color: #ddd; font-size: 13px; }
+  .todos-cards .topo span { color: #999; flex: 1; }
+  .todos-cards .grade { display: flex; flex-wrap: wrap; gap: 40px 16px; justify-content: center; align-content: flex-start; overflow: auto; }
+  .todos-cards .item { position: relative; cursor: pointer; text-align: center; color: #bbb; font-size: 12px; }
+  .todos-cards .tela { border-radius: 8px; overflow: hidden; background: #000; border: 2px solid transparent; }
+  .todos-cards .item.atual .tela { border-color: var(--azul); }
+  .todos-cards .item:hover .tela { border-color: #888; }
+  .todos-cards iframe { border: 0; transform-origin: top left; pointer-events: none; display: block; }
+  .todos-cards .selo { position: absolute; top: -8px; right: -8px; border-radius: 999px; font-size: 11px; font-weight: 700; padding: 1px 7px; color: #fff; background: #e5484d; }
+  .todos-cards .selo.neutro { background: #44464d; }
+  .todos-cards .num { display: block; margin-top: 6px; }
+  .nav-cards { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 6px; background: rgba(0,0,0,.6); color: #fff; border-radius: 999px; padding: 3px 6px; font-size: 12px; }
+  .nav-cards button { background: transparent !important; border: 0 !important; color: #fff !important; padding: 2px 8px; font-size: 12px; }
+  .nav-cards button:disabled { opacity: .3; }
+  .moldura img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .moldura iframe {
+    width: calc(var(--arte-l) * 1px); height: calc(var(--arte-a) * 1px); border: 0; display: block;
+    transform-origin: top left; /* o fator é calculado pelo app.js */
+  }
+  .moldura .vazio { display: grid; place-items: center; height: 100%; color: var(--suave); font-size: 13px; padding: 30px; text-align: center; }
+  .moldura .carregando {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    background: rgba(0,0,0,.55); font-size: 13px; color: #fff;
+  }
+  .barra-palco { display: flex; gap: 10px; align-items: center; }
+  .aviso { font-size: 12px; padding: 8px 12px; border-radius: 7px; max-width: 640px; }
+  .aviso.erro { background: color-mix(in srgb, var(--erro) 18%, transparent); color: #ffb3b0; }
+  .aviso.bom { background: color-mix(in srgb, var(--ok) 16%, transparent); color: #8fe3bd; }
+  .aviso.atencao { background: color-mix(in srgb, var(--alerta) 16%, transparent); color: #f0c98a; }
+  /* Linha de controle deslizante: rótulo curto, barra que ocupa a sobra, valor
+     em números. Sem o valor, ninguém sabe voltar ao ponto que funcionou. */
+  .desliza { display: flex; align-items: center; gap: 9px; margin-top: 7px; }
+  .desliza span { font-size: 11px; color: var(--suave); width: 52px; }
+  .desliza input[type=range] { flex: 1; margin: 0; accent-color: var(--azul-claro); }
+  /* Cores desta peça em amostras (25/09/2026). */
+  .linha-cor { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+  .linha-cor .mini-forma { position: relative; width: 26px; height: 26px; flex: none; border: 1px solid var(--borda); border-radius: 4px; background: var(--painel-2); overflow: hidden; }
+  .linha-cor .mini-forma i { position: absolute; background: var(--suave); opacity: .7; }
+  .linha-cor .todos-cards { font-size: 10px; padding: 4px 8px; }
+  .linha-cor span { font-size: 11px; color: var(--suave); flex-basis: 100%; }
+  .linha-cor .amostra { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1px solid rgba(0,0,0,.18); box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+  .linha-cor .amostra-modelo { font-size: 11px; padding: 4px 9px; }
+  .linha-cor .escolhida { outline: 2px solid var(--azul-claro); outline-offset: 2px; }
+  /* cor fixa (29/09/2026): o conta-gotas, com a borda tracejada de "fora da marca" */
+  .linha-cor input.amostra-fixa { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1px dashed var(--suave); background: none; cursor: pointer; overflow: hidden; }
+  .linha-cor input.amostra-fixa::-webkit-color-swatch-wrapper { padding: 2px; }
+  .linha-cor input.amostra-fixa::-webkit-color-swatch { border: 0; border-radius: 50%; }
+  /* Peso da fonte por texto (25/09/2026). */
+  .pesos-texto { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 5px; }
+  .pesos-texto:empty { display: none; }
+  .pesos-texto span { font-size: 11px; color: var(--suave); width: 52px; }
+  .pesos-texto button { font-size: 11px; padding: 4px 8px; }
+  .desliza b { font-size: 11px; width: 42px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* O aviso do auto-ajuste fica ao lado da prévia, não num canto: é sobre o que
+     se está vendo agora. */
+  .chip.atencao { border-color: var(--alerta); color: #f0c98a; }
+  .chip.estourou { border-color: var(--erro); color: #ffb3b0; }
+  /* Editor tipo Canva (Epic 004): adicionar, camadas e guias. */
+  .ed-adicionar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .ed-adicionar button { font-size: 11px; padding: 6px 10px; }
+  .ed-camadas { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+  .ed-camada-linha { display: flex; align-items: center; gap: 4px; padding: 4px 6px; border: 1px solid var(--borda); border-radius: 6px; font-size: 12px; }
+  .ed-camada-linha.sel { border-color: var(--azul-claro); }
+  .ed-camada-linha.oculta .nome { opacity: .45; text-decoration: line-through; }
+  .ed-camada-linha .nome { flex: 1; cursor: pointer; }
+  .ed-camada-linha .onde { font-size: 10px; color: var(--suave); margin-right: 4px; }
+  .ed-camada-linha button { font-size: 11px; padding: 2px 7px; }
+  .ed-alinhar-botoes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .ed-alinhar-botoes button { padding: 5px 7px; line-height: 0; }
+  .ed-margem { display: flex; align-items: center; gap: 5px; margin: 0 0 0 6px; font-size: 11px; color: var(--suave); }
+  .ed-margem input { width: 64px; padding: 4px 6px; font-size: 12px; }
+  .ed-titulo-blocos { display: flex; align-items: center; justify-content: space-between; }
+  .ed-ver-centro { font-size: 10px; padding: 3px 8px; }
+  .ed-centro { position: absolute; pointer-events: none; z-index: 4; border: 0 dashed rgba(0, 200, 255, .9); }
+  .ed-centro.x { top: 0; bottom: 0; width: 0; border-left-width: 1px; }
+  .ed-centro.y { left: 0; right: 0; height: 0; border-top-width: 1px; }
+  .ed-bloco.travado { border-style: dotted !important; opacity: .75; }
+  .ed-travado { background: rgba(127,127,127,.12); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ed-blocos button.apagado { text-decoration: line-through; opacity: .55; }
+  .ed-camada-linha.agrupada { border-left: 3px solid var(--azul-claro); }
+  .ed-guia-linha { position: absolute; pointer-events: none; background: #ff3db8; z-index: 5; }
+  .ed-guia-linha.x { top: 0; bottom: 0; width: 1px; }
+  .ed-guia-linha.y { left: 0; right: 0; height: 1px; }
+  /* Apagar modelo e lixeira (25/09/2026). */
+  button.apagar { color: var(--erro); }
+  button.principal.perigo { background: var(--erro); border-color: var(--erro); }
+  .linha-lixeira { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--borda); }
+  .linha-lixeira .miudo { font-size: 11px; color: var(--suave); }
+  .escondido { display: none !important; }
+  /* "+ caixa de texto" da tela de gerar (29/09/2026): logo abaixo dos campos, largura toda */
+  .mais-caixa { display: block; width: 100%; margin-top: 10px; }
+  .lista-fontes { max-height: 180px; overflow-y: auto; border: 1px solid var(--borda); border-radius: 8px; padding: 6px 10px; margin-top: 6px; }
+  .fonte-linha { padding: 4px 0; font-size: 13px; }
+  /* Links da demanda e o material da tarefa (29/09/2026) */
+  .links-demanda { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .links-demanda .linha { gap: 6px; flex-wrap: wrap; }
+  .links-demanda button { font-size: 12px; }
+  .comentario-demanda { border-left: 3px solid var(--borda, #ddd); padding: 2px 0 2px 8px; display: flex; flex-direction: column; gap: 4px; }
+  .comentario-texto { font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+  .folha .caixa.mat-caixa { width: min(920px, calc(100vw - 32px)); max-height: calc(100vh - 64px); overflow: auto; }
+  /* Epic 011: os modelos de card, com a miniatura do card com o texto dele */
+  .folha .caixa.lc-caixa { width: min(980px, calc(100vw - 32px)); max-width: none; max-height: calc(100vh - 64px); overflow: auto; }
+  .lc-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 10px 0 18px; }
+  .lc-item { border: 1px solid var(--borda, #ddd); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 6px; cursor: pointer; background: transparent; text-align: left; position: relative; }
+  .lc-item:hover, .lc-item.atual { border-color: var(--acento, #3b82f6); }
+  .lc-th { position: relative; width: 100%; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 6px; background: rgba(127,127,127,.12); }
+  .lc-th iframe { position: absolute; border: 0; transform-origin: 0 0; pointer-events: none; }
+  .lc-nome { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lc-sub { font-size: 11px; opacity: .7; }
+  .lc-acoes { position: absolute; top: 8px; right: 8px; display: none; gap: 4px; }
+  .lc-item:hover .lc-acoes { display: flex; }
+  .lc-acoes button { font-size: 11px; padding: 2px 6px; }
+  .layout-do-card .nome-layout { font-size: 12px; }
+  .fila-cards { border: 1px solid var(--acento, #3b82f6); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; display: grid; gap: 8px; }
+  .fila-cards .fc-topo { font-size: 12px; font-weight: 700; }
+  .fila-cards .fc-conferencia { font-size: 12px; padding: 4px 8px; border-radius: 6px; }
+  .fila-cards .fc-conferencia.fiel { background: rgba(46, 160, 67, .15); }
+  .fila-cards .fc-conferencia.difere { background: rgba(219, 120, 0, .18); font-weight: 600; }
+  .fila-cards .fc-conferencia.sem { opacity: .75; }
+  .fila-cards .fc-conferencia button { font-size: 11px; padding: 1px 6px; }
+  .fila-cards .fc-destaque { display: block; max-width: 100%; max-height: 40vh; margin-top: 6px; border-radius: 6px; }
+  .fila-cards .fc-destaque.escondido { display: none; }
+  .fila-cards .fc-linha { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .fila-cards input[type=text] { flex: 1; min-width: 160px; }
+  .mat-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin: 12px 0; }
+  .mat-item { border: 1px solid var(--borda, #ddd); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 6px; cursor: pointer; background: transparent; text-align: left; }
+  .mat-item img, .mat-item .mat-vazio { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 6px; background: rgba(127,127,127,.12); display: flex; align-items: center; justify-content: center; font-size: 12px; }
+  .mat-item .mat-nome { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mat-grande { width: 100%; max-height: calc(100vh - 240px); object-fit: contain; border-radius: 8px; margin: 12px 0; }
+
+  /* ═══════════════════════════════════════════════════════════════ painel
+     A primeira tela. Mostra a carteira, os modelos e as demandas — e é onde se
+     cadastra cliente, para não precisar da linha de comando para isso. */
+  #painel {
+    grid-column: 1 / -1; overflow-y: auto; padding: 28px 34px 60px;
+    background: var(--fundo);
+  }
+  #painel.escondido { display: none !important; }
+  body.no-painel { grid-template-columns: 1fr; }
+
+  .cabeca {
+    display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap;
+    padding-bottom: 18px; border-bottom: 1px solid var(--borda); margin-bottom: 26px;
+  }
+  .cabeca h1 { font-size: 21px; font-weight: 700; letter-spacing: -.02em; }
+  .cabeca .sub { font-size: 12px; color: var(--suave); margin-top: 3px; }
+  .cabeca .direita { margin-left: auto; display: flex; gap: 8px; }
+
+  .secao { margin-bottom: 34px; }
+  .secao > header {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+  }
+  .secao h2 {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .13em;
+    color: var(--suave); font-weight: 700;
+  }
+  .secao header .conta { margin: 0; }
+  /* `margin-left:auto` em TODO botão fazia o segundo botão dividir a sobra com o
+     primeiro — e o "+ Modelo" nascia no meio da linha. Só o primeiro empurra. */
+  .secao header button { font-size: 11px; padding: 6px 11px; }
+  .secao header button:first-of-type { margin-left: auto; }
+
+  .grade { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+
+  /* Cartão de cliente: a cor da marca é o que faz reconhecer sem ler. */
+  .cartao {
+    background: var(--painel); border: 1px solid var(--borda); border-radius: 11px;
+    overflow: hidden; cursor: pointer; transition: border-color .12s, transform .12s;
+  }
+  .cartao:hover { border-color: var(--azul-claro); transform: translateY(-1px); }
+  .cartao .tarja { height: 5px; display: flex; }
+  .cartao .tarja i { flex: 1; }
+  .cartao .corpo { padding: 13px 15px 15px; }
+  .cartao .nome { font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+  .cartao .miudo { font-size: 11px; color: var(--suave); margin-top: 3px; }
+
+  .amostras-cor { display: flex; gap: 5px; margin-top: 11px; flex-wrap: wrap; }
+  .amostras-cor i {
+    width: 22px; height: 22px; border-radius: 6px;
+    border: 1px solid color-mix(in srgb, var(--texto) 18%, transparent);
+  }
+
+  /* A fonte da marca aparece NA fonte da marca — dizer "Aeonik" em Helvetica
+     não informa nada sobre a identidade do cliente. */
+  .amostra-fonte { margin-top: 10px; line-height: 1.25; }
+  .amostra-fonte div { font-size: 19px; }
+  .amostra-fonte small { font-size: 10px; color: var(--suave); display: block; margin-top: 2px; }
+
+  .selos { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 12px; }
+  .selos .s {
+    font-size: 10px; padding: 3px 7px; border-radius: 5px;
+    background: var(--painel-2); color: var(--suave);
+  }
+  .selos .s.bom { color: var(--ok); }
+  .selos .s.ruim { color: var(--erro); }
+
+  /* Modelo: a miniatura é o ponto. Nome de código não diz nada a ninguém. */
+  .grade-modelos { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); align-items: start; }
+  /* O título do tipo atravessa a grade inteira e começa uma fileira nova. */
+  .grade-modelos .titulo-tipo {
+    grid-column: 1 / -1; margin: 6px 0 2px; font-size: 11px; font-weight: 700;
+    letter-spacing: .12em; text-transform: uppercase; color: var(--suave);
+  }
+  .grade-modelos .titulo-tipo:first-child { margin-top: 0; }
+  .modelo { background: var(--painel); border: 1px solid var(--borda); border-radius: 11px; overflow: hidden; }
+  .modelo .mini {
+    aspect-ratio: var(--mini-l, 1080) / var(--mini-a, 1920); background: #000 center/cover no-repeat;
+    display: grid; place-items: center; color: var(--suave); font-size: 10px;
+  }
+  .modelo .corpo { padding: 10px 12px 12px; }
+  /* Ações do cartão (29/09/2026): editar sozinho na largura toda; o resto numa fileira menor. */
+  .acoes-modelo { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .acoes-modelo button { text-transform: capitalize; margin: 0; }
+  .acoes-principal { display: flex; gap: 6px; }
+  .acoes-principal button { flex: 1; }
+  .acoes-secundarias { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  /* de quem é o modelo (13/10/2026) */
+  .modelo .dono { display: inline-block; margin-top: 6px; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--borda, #444); color: var(--texto-fraco, #aaa); }
+  .modelo.marcado { outline: 2px solid var(--verde-neon, #3f6); outline-offset: 2px; }
+  .barra-marcados { display: flex; gap: 10px; align-items: center; margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--borda, #444); border-radius: 0 10px 0 10px; font-size: 13px; }
+  .barra-marcados.escondido { display: none; }
+  .barra-marcados span { margin-right: auto; }
+  .rot-para-quem { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-fraco, #aaa); margin-top: 6px; }
+  .modelo .dono.do-cliente { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+  .modelo.de-outro { opacity: .55; }
+  .acoes-secundarias button { padding: 6px 0; min-width: 0; display: flex; align-items: center; justify-content: center; }
+  .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .modelo .nome { font-size: 12px; font-weight: 600; line-height: 1.3; }
+  .modelo .miudo { font-size: 10px; color: var(--suave); margin-top: 4px; }
+
+  /* Barra dos quadros do carrossel: a peça é uma sequência, e a troca tem que ser um clique. */
+  body:not(.no-painel) { grid-template-columns: 420px 1fr 300px; }
+  @media (max-width: 1380px) { body:not(.no-painel) { grid-template-columns: 380px 1fr 270px; } }
+  .lateral { background: var(--painel); border-left: 1px solid var(--borda); overflow-y: auto; padding: 16px 14px 40px; display: flex; flex-direction: column; gap: 10px; }
+  /* 15/10/2026, relato dele: "a parte das camadas, sempre que aperto em alguma opção ela some" — a coluna é uma
+     pilha flexível e cada bloco novo (notas, histórico, versões) espremia a lista de camadas até cortar tudo.
+     Nenhum bloco encolhe: a coluna rola. */
+  .lateral > * { flex-shrink: 0; }
+  .lateral .lat-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .lateral .lat-topo b { font-size: 13px; }
+  .lateral .lat-topo button { font-size: 11px; padding: 4px 8px; }
+  .lateral .dica { font-size: 11px; color: var(--suave); }
+  .texto-sel { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--borda); border-radius: 10px; padding: 8px 10px; background: #fff; }
+  .texto-sel .alinhar { display: flex; gap: 4px; }
+  .texto-sel .alinhar button { flex: 1; padding: 4px; }
+  .texto-sel .alinhar button.on { background: var(--azul); color: #fff; border-color: var(--azul); }
+  .texto-sel .params { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .texto-sel .params label { font-size: 10px; color: var(--suave); margin: 0; display: flex; flex-direction: column; }
+  .texto-sel .params input { padding: 4px 6px; font-size: 12px; }
+  .posicao-texto { display: flex; flex-direction: column; gap: 4px; }
+  .posicao-texto.desligado { opacity: .45; pointer-events: none; }
+  .texto-sel .chk { font-size: 12px; display: flex; gap: 6px; align-items: center; margin: 0; }
+  .texto-sel .chk input { width: auto; }
+  .moldura .barra-texto { position: absolute; z-index: 4; display: flex; align-items: center; gap: 1px; background: #111; border-radius: 9px; padding: 3px; box-shadow: 0 8px 24px rgba(0,0,0,.5); white-space: nowrap; transform: translateX(-50%); }
+  .moldura .barra-texto b { color: #9a9aa2; font-size: 10px; font-weight: 600; padding: 0 6px; max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+  .moldura .barra-texto button { background: transparent !important; border: 0 !important; color: #eee !important; font-size: 11px; padding: 4px 6px; border-radius: 6px; }
+  .moldura .barra-texto button:hover, .moldura .barra-texto button.on { background: #333 !important; }
+  .moldura .barra-texto i { width: 1px; height: 16px; background: #333; margin: 0 2px; }
+  .levar-estilo { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--borda); border-radius: 10px; padding: 8px 10px; background: #fff; }
+  .levar-estilo .grupos { display: flex; flex-direction: column; gap: 2px; }
+  .levar-estilo .grupos label, .levar-estilo .chk { font-size: 11px; display: flex; gap: 6px; align-items: center; margin: 0; }
+  .levar-estilo input[type=checkbox] { width: auto; }
+  .levar-estilo .cards-alvo { display: flex; flex-wrap: wrap; gap: 3px; }
+  .levar-estilo .cards-alvo button { font-size: 11px; padding: 3px 8px; min-width: 28px; }
+  .levar-estilo .cards-alvo button.on { background: var(--azul); color: #fff; border-color: var(--azul); }
+  .levar-estilo .sincronia { background: #fff4c8; border-radius: 6px; padding: 4px 6px; }
+  .barra-sincronia { background: #fff4c8; color: #6b5200; border-radius: 8px; padding: 6px 10px; font-size: 12px; }
+  label:has(> input[data-num]) { cursor: ew-resize; user-select: none; }
+  .conferencia .itens-conf { display: flex; flex-direction: column; margin: 10px 0 14px; border: 1px solid var(--borda); border-radius: 10px; overflow: hidden; }
+  .ferramentas-palco { gap: 6px !important; flex-wrap: wrap; justify-content: center; max-width: 100%; }
+  .ferramentas-palco button { font-size: 11px !important; padding: 5px 9px !important; white-space: nowrap; }
+  .conferencia .conf-item { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 9px 12px; border-bottom: 1px solid var(--borda); font-size: 13px; }
+  .conferencia .conf-item:last-child { border-bottom: 0; }
+  .conferencia .conf-item.conf-erro b { color: var(--erro); }
+  .conferencia .conf-item.conf-aviso b { color: #d89b00; }
+  .conferencia .conf-item.conf-ok b { color: var(--ok); }
+  .conferencia .conf-item button { font-size: 11px; padding: 4px 8px; }
+  .conferencia .acoes { display: flex; gap: 8px; justify-content: flex-end; }
+  body.ver-limpo .guia, body.ver-limpo #navCards, body.ver-limpo #barraTexto { display: none !important; }
+  .revisao { position: fixed; inset: 0; z-index: 40; background: #0c0c0e; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: #aaa; font-size: 12px; }
+  .revisao .meio { display: flex; align-items: center; gap: 18px; }
+  .revisao .tela { overflow: hidden; border-radius: 8px; background: #000; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  .revisao button { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.15); color: #eee; }
+  .revisao button:disabled { opacity: .25; }
+  .revisao .fechar { font-size: 12px; }
+  .atividade { position: fixed; right: 320px; bottom: 18px; z-index: 35; display: flex; align-items: center; gap: 8px; background: #1e1f22; color: #eee; border: 1px solid #333; border-radius: 10px; padding: 8px 12px; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+  .atividade i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #555; border-top-color: var(--verde-neon, #7ee08a); animation: girar .8s linear infinite; }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  .mat-filtros { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 10px; }
+  .mat-chip { font-size: 11px; padding: 4px 10px; border-radius: 999px; }
+  .mat-chip.on { background: var(--azul); color: #fff; border-color: var(--azul); }
+  .mat-etiqueta { width: auto; font-size: 11px; padding: 4px 8px; }
+  .mat-conta { font-size: 12px; color: var(--suave); }
+  .mat-dica { flex-basis: 100%; font-size: 11px; color: var(--suave); }
+  .mat-item { position: relative; }
+  .mat-item:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+  .mat-selos { position: absolute; top: 6px; left: 6px; right: 6px; display: flex; flex-wrap: wrap; gap: 3px; pointer-events: none; }
+  .mat-selo { font-size: 10px; font-weight: 700; border-radius: 6px; padding: 1px 6px; color: #fff; background: rgba(0,0,0,.65); }
+  .mat-selo.grupo { pointer-events: auto; cursor: pointer; }
+  .mat-selo.melhor { background: var(--ok); }
+  .mat-selo.usada { background: var(--erro); }
+  .mat-selo.bandeja { background: var(--azul); }
+  .mat-bandeja { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; padding: 10px; border: 1px dashed var(--suave); border-radius: 10px; background: var(--painel); }
+  .mat-bandeja .rot { font-size: 11px; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .08em; }
+  .mat-mini { width: 44px; height: 54px; padding: 0; overflow: hidden; border-radius: 6px; }
+  .mat-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mat-bandeja .principal { margin-left: auto; }
+  .moldura .tercos { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  .moldura .tercos i { position: absolute; top: 0; bottom: 0; border-left: 1px solid rgba(255,255,255,.55); box-shadow: 0 0 0 .5px rgba(0,0,0,.25); }
+  .moldura .tercos b { position: absolute; left: 0; right: 0; border-top: 1px solid rgba(255,255,255,.55); box-shadow: 0 0 0 .5px rgba(0,0,0,.25); }
+  body.ver-limpo .tercos { display: none !important; }
+  .revisao .referencia { display: flex; flex-direction: column; gap: 6px; align-items: center; margin-right: 12px; }
+  .revisao .referencia img { max-height: calc(100vh - 160px); max-width: 38vw; border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  .revisao .referencia select { width: auto; font-size: 11px; background: #222; color: #ddd; border-color: #444; }
+  .revisao .botoes { display: flex; gap: 8px; }
+  .duelo { max-width: 900px !important; }
+  .duelo .lados { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 12px 0; }
+  .duelo .lado { display: flex; flex-direction: column; align-items: center; gap: 6px; background: #1b1c1f; border-radius: 10px; padding: 12px; color: #ccc; font-size: 12px; }
+  .duelo .lado .tela { overflow: hidden; border-radius: 6px; background: #000; }
+  .duelo .lado iframe { border: 0; transform-origin: top left; pointer-events: none; display: block; }
+  .duelo .acoes { display: flex; gap: 8px; justify-content: flex-end; }
+  .historico-lat { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--borda); padding-top: 10px; }
+  .historico-lat .lat-topo button { font-size: 13px; padding: 2px 8px; margin-left: 4px; }
+  .lista-historico { display: flex; flex-direction: column; max-height: 220px; overflow-y: auto; border: 1px solid var(--borda); border-radius: 10px; background: #fff; }
+  .lista-historico .passo { text-align: left; border: 0; border-bottom: 1px solid var(--borda); border-radius: 0; background: transparent; font-size: 12px; padding: 5px 8px; }
+  .lista-historico .passo.atual { background: color-mix(in srgb, var(--azul) 14%, #fff); font-weight: 700; }
+  .lista-historico .passo.futuro { color: var(--suave); opacity: .6; }
+  .nova-versao { display: grid; grid-template-columns: 1fr auto; gap: 4px; }
+  .nova-versao input { font-size: 12px; padding: 5px 8px; }
+  .nova-versao button { font-size: 11px; padding: 4px 8px; }
+  .lista-versoes { display: flex; flex-direction: column; gap: 4px; }
+  .lista-versoes .versao { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; border: 1px solid var(--borda); border-radius: 8px; background: #fff; padding: 2px 6px; font-size: 12px; }
+  .lista-versoes .versao .n { border: 0; background: transparent; text-align: left; font-size: 12px; font-weight: 600; padding: 3px 0; }
+  .lista-versoes .versao .q { color: var(--suave); font-size: 10px; }
+  .lista-versoes .versao .x { border: 0; background: transparent; font-size: 11px; padding: 0 2px; }
+  #antesPrevia { position: absolute; top: 0; left: 0; z-index: 3; width: calc(var(--arte-l) * 1px); height: calc(var(--arte-a) * 1px); border: 0; transform-origin: top left; pointer-events: none; }
+  .rotulo-antes { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); z-index: 4; background: rgba(0,0,0,.7); color: #fff; font-size: 11px; padding: 3px 10px; border-radius: 999px; }
+  .notas-card { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  .notas-card .pino { position: absolute; transform: translate(-50%, -100%); pointer-events: auto; cursor: pointer; background: #ffd23f; color: #3a2a00; font: 800 12px/1 -apple-system, sans-serif; border-radius: 999px 999px 999px 2px; padding: 5px 8px; box-shadow: 0 3px 10px rgba(0,0,0,.45); white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+  .notas-card .pino.feita { background: #9be39b; color: #0d3a0d; text-decoration: line-through; }
+  .notas-card .editar { position: absolute; transform: translate(-50%, 8px); pointer-events: auto; z-index: 5; }
+  .notas-card .editar textarea { width: 220px; height: 64px; font-size: 12px; }
+  .notas-card.colocando { pointer-events: auto; cursor: crosshair; background: rgba(255,210,63,.06); }
+  body.ver-limpo .notas-card { display: none !important; }
+  .notas-lat { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--borda); padding-top: 10px; }
+  .lista-notas { display: flex; flex-direction: column; gap: 4px; }
+  .lista-notas .nota { display: grid; grid-template-columns: 20px 1fr auto; gap: 6px; align-items: start; border: 1px solid var(--borda); border-radius: 8px; background: #fffbe6; padding: 5px 7px; font-size: 12px; }
+  .lista-notas .nota.feita { background: #eef9ee; text-decoration: line-through; color: var(--suave); }
+  .lista-notas .nota input { width: auto; margin-top: 2px; }
+  .lista-notas .nota button { border: 0; background: transparent; font-size: 11px; padding: 0 2px; }
+  .comandos { max-width: 560px !important; padding: 14px !important; }
+  .comandos input { font-size: 15px; padding: 10px 12px; width: 100%; box-sizing: border-box; }
+  .lista-comandos { display: flex; flex-direction: column; margin: 8px 0; max-height: 52vh; overflow-y: auto; }
+  .lista-comandos .cmd { display: flex; justify-content: space-between; gap: 10px; text-align: left; border: 0; border-radius: 8px; background: transparent; padding: 8px 10px; font-size: 13px; }
+  .lista-comandos .cmd.sel { background: var(--azul); color: #fff; }
+  .lista-comandos .cmd kbd { font: 600 11px/1 -apple-system, sans-serif; opacity: .7; }
+  .lista-comandos .grp { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--suave); padding: 8px 10px 2px; }
+  .estilos-marca, .receitas { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 11px; }
+  .estilos-marca .rot, .receitas .rot, .fontes-marca .rot { color: var(--suave); font-size: 10px; margin-right: 2px; }
+  .estilos-marca button, .receitas button { font-size: 11px; padding: 3px 8px; border-radius: 999px; }
+  .estilos-marca button.on { background: var(--azul); color: #fff; border-color: var(--azul); }
+  .estilos-marca button .mais { color: #ff3b8a; font-weight: 800; margin-left: 2px; }
+  .estilos-marca input, .receitas input { width: 110px; font-size: 11px; padding: 3px 6px; }
+  .fontes-marca { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .fontes-marca button { font-size: 15px; padding: 3px 9px; min-width: 0; }
+  .fontes-marca button small { font: 500 9px/1 -apple-system, sans-serif; color: var(--suave); margin-left: 4px; }
+  .fontes-marca button.on { border-color: var(--azul); box-shadow: inset 0 0 0 1px var(--azul); }
+  .mat-selo.nova { background: #ff3b8a; }
+  .abas-lat { display: flex; gap: 2px; position: sticky; top: -16px; z-index: 6; background: var(--painel); padding: 4px 0 6px; margin-top: -4px; }
+  .abas-lat button { flex: 1; font-size: 11px; padding: 6px 4px; border-radius: 8px; color: var(--suave); }
+  .abas-lat button.on { background: #fff; color: var(--texto); border-color: var(--texto); font-weight: 700; }
+  .lateral [data-aba].fora-da-aba { display: none !important; }
+  .ferramentas-card { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .lista-camadas .camada { grid-template-columns: 26px 26px 30px 1fr 22px 22px !important; }
+  .lista-camadas .th { width: 30px; height: 30px; border-radius: 4px; background: #e9e9ee center / cover no-repeat; display: grid; place-items: center; font: 800 12px/1 -apple-system, sans-serif; color: #333; overflow: hidden; border: 1px solid var(--borda); }
+  /* Story 8.32: a biblioteca da marca, na coluna da esquerda */
+  .guardar-bib { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .guardar-bib .onde-bib { display: flex; gap: 12px; flex-wrap: wrap; }
+  .guardar-bib .onde-bib label { display: flex; align-items: center; gap: 5px; margin: 0; color: var(--texto); }
+  .guardar-bib .onde-bib input { width: auto; }
+  .rot-bib { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--suave); margin: 12px 0 5px; }
+  .lista-bib { display: flex; flex-direction: column; gap: 4px; }
+  .lista-bib .dica { font-size: 11px; color: var(--suave); }
+  .item-bib { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .item-bib:hover { border-color: var(--borda, rgba(127,127,127,.35)); }
+  .item-bib .th-bib { flex: none; width: 56px; height: 40px; border-radius: 4px; overflow: hidden; position: relative;
+    background: repeating-conic-gradient(rgba(127,127,127,.25) 0 25%, transparent 0 50%) 0 0 / 10px 10px; }
+  .item-bib .th-bib iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; pointer-events: none; background: transparent; }
+  .item-bib .nome { flex: 1; min-width: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item-bib input { flex: 1; min-width: 0; }
+  .item-bib button { flex: none; width: auto; padding: 3px 7px; font-size: 11px; }
+  .item-bib button.confirmar { color: #fff; background: #b3261e; }
+  .marca-lat { display: flex; flex-direction: column; gap: 8px; }
+  .marca-lat .rot-sec { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--suave); margin-top: 6px; }
+  .paleta-marca { display: flex; flex-direction: column; gap: 6px; }
+  .paleta-marca .cor { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; font-size: 12px; }
+  .paleta-marca .tons { display: flex; gap: 3px; }
+  .paleta-marca .tons i { width: 24px; height: 24px; border-radius: 5px; display: block; border: 1px solid var(--borda); cursor: pointer; position: relative; }
+  .paleta-marca .fora i::after { content: "!"; position: absolute; right: -5px; top: -5px; width: 14px; height: 14px; border-radius: 50%; background: var(--erro); color: #fff; font: 700 10px/14px sans-serif; text-align: center; font-style: normal; }
+  .fontes-lat { display: flex; flex-direction: column; gap: 4px; }
+  .fontes-lat div { border: 1px solid var(--borda); border-radius: 8px; background: #fff; padding: 6px 8px; font-size: 18px; }
+  .fontes-lat small { font: 500 10px/1 -apple-system, sans-serif; color: var(--suave); margin-left: 6px; }
+  fieldset.recolhivel > legend { cursor: pointer; user-select: none; }
+  fieldset.recolhivel > legend::after { content: " ▾"; color: var(--suave); }
+  fieldset.recolhivel.fechado > legend::after { content: " ▸"; }
+  fieldset.recolhivel.fechado > :not(legend) { display: none !important; }
+  .tamanho-foto { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
+  .tamanho-foto .rot { font-size: 11px; color: var(--suave); }
+  .tamanho-foto button { font-size: 12px; padding: 5px 10px; }
+  .tamanho-foto button.on { background: var(--azul); color: #fff; border-color: var(--azul); }
+  .tamanho-foto .em-volta { display: inline-flex; gap: 4px; align-items: center; }
+  .tamanho-foto .dica { flex-basis: 100%; font-size: 11px; color: var(--suave); }
+  .moldura .mover-camada { position: absolute; z-index: 3; border: 2px dashed #3da9ff; border-radius: 4px; cursor: move; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+  .moldura .mover-camada span { position: absolute; top: -22px; left: -2px; background: #3da9ff; color: #fff; font: 700 10px/1 -apple-system, sans-serif; padding: 4px 6px; border-radius: 4px; white-space: nowrap; }
+  body.ver-limpo .mover-camada { display: none !important; }
+  .moldura .grupo-sel .alca { position: absolute; width: 10px; height: 10px; background: #fff; border: 2px solid #3da9ff; border-radius: 2px; }
+  .moldura .grupo-sel .alca[data-canto="nw"] { left: -7px; top: -7px; cursor: nwse-resize; }
+  .moldura .grupo-sel .alca[data-canto="ne"] { right: -7px; top: -7px; cursor: nesw-resize; }
+  .moldura .grupo-sel .alca[data-canto="sw"] { left: -7px; bottom: -7px; cursor: nesw-resize; }
+  .moldura .grupo-sel .alca[data-canto="se"] { right: -7px; bottom: -7px; cursor: nwse-resize; }
+  .tamanho-camada button.on { background: #3da9ff; color: #fff; }
+  .moldura .mover-camada .alca { position: absolute; width: 10px; height: 10px; background: #fff; border: 2px solid #3da9ff; border-radius: 2px; }
+  .moldura .mover-camada .alca[data-canto="nw"] { left: -7px; top: -7px; cursor: nwse-resize; }
+  .moldura .mover-camada .alca[data-canto="ne"] { right: -7px; top: -7px; cursor: nesw-resize; }
+  .moldura .mover-camada .alca[data-canto="sw"] { left: -7px; bottom: -7px; cursor: nesw-resize; }
+  .moldura .mover-camada .alca[data-canto="se"] { right: -7px; bottom: -7px; cursor: nwse-resize; }
+  .tamanho-camada { display: flex; gap: 4px; align-items: center; margin-top: 8px; }
+  .tamanho-camada.escondido { display: none; }
+  .tamanho-camada input { width: 64px; }
+  .moldura .grupo-sel { position: absolute; z-index: 4; border: 2px solid #3da9ff; border-radius: 4px; cursor: move; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+  .grupo-sel .item-grupo { position: absolute; border: 1px dashed #3da9ff; pointer-events: none; }
+  .grupo-sel .barra-grupo { position: absolute; top: -44px; left: 50%; transform: translateX(-50%); display: flex; gap: 3px; align-items: center; background: var(--painel, #1f1f1f); border: 1px solid var(--borda, #444); border-radius: 8px; padding: 4px 6px; white-space: nowrap; cursor: default; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
+  .grupo-sel .barra-grupo.embaixo { top: auto; bottom: -44px; }
+  .grupo-sel .barra-grupo b { font: 700 11px/1 -apple-system, sans-serif; margin: 0 4px; }
+  .grupo-sel .barra-grupo button { padding: 3px 6px; font-size: 11px; }
+  .grupo-sel .barra-grupo button.on { background: #3da9ff; color: #fff; }
+  .grupo-sel .barra-grupo i { width: 1px; align-self: stretch; background: var(--borda, #444); margin: 0 2px; }
+  body.ver-limpo .grupo-sel { display: none !important; }
+  .cor-da-camada { margin-top: 8px; flex-wrap: wrap; }
+  .foto-da-camada { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .foto-da-camada.escondido { display: none; }
+  .foto-da-camada button { padding: 4px 8px; }
+  .alinhar-camada { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; }
+  .alinhar-camada button { padding: 5px 7px; min-width: 0; line-height: 0; }
+  .copiar-camada { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
+  .copiar-camada button { padding: 5px 9px; }
+  .variantes { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 11px; }
+  .variantes .rot { color: var(--suave); margin-right: 2px; }
+  .variantes .var { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--borda); border-radius: 999px; padding: 2px 4px 2px 9px; background: #fff; cursor: pointer; }
+  .variantes .var.atual { background: var(--azul); border-color: var(--azul); color: #fff; }
+  .variantes .var.outro { opacity: .45; cursor: not-allowed; }
+  .variantes .var button { border: 0; background: transparent; padding: 0 4px; font-size: 11px; color: inherit; }
+  .variantes .var input { width: 90px; font-size: 11px; padding: 1px 4px; }
+  .variantes .guardar { font-size: 11px; padding: 3px 8px; }
+  #btMaisDegrade { font-size: 12px; padding: 6px 8px; }
+  .camada-sel { display: flex; flex-direction: column; gap: 6px; position: relative; }
+  .camada-sel .mescla { display: grid; grid-template-columns: 1fr 56px 12px; gap: 6px; align-items: center; }
+  .camada-sel .modo { text-align: left; font-size: 12px; padding: 6px 8px; }
+  .camada-sel input { padding: 5px 6px; font-size: 12px; }
+  .lista-modos { position: absolute; top: 34px; left: 0; right: 0; z-index: 20; background: #fff; border: 1px solid var(--borda); border-radius: 10px; padding: 6px; box-shadow: 0 12px 30px rgba(0,0,0,.18); max-height: 420px; overflow-y: auto; }
+  .lista-modos .grp { font-size: 10px; color: var(--suave); text-transform: uppercase; letter-spacing: .08em; padding: 6px 8px 2px; }
+  .lista-modos button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 4px 8px; font-size: 12px; border-radius: 6px; }
+  .lista-modos button:hover, .lista-modos button.atual { background: var(--azul); color: #fff; }
+  .lista-camadas { display: flex; flex-direction: column; border: 1px solid var(--borda); border-radius: 10px; overflow: hidden; }
+  .lista-camadas .camada { display: grid; grid-template-columns: 26px 26px 1fr 22px 22px; gap: 4px; align-items: center; padding: 5px 6px; border-bottom: 1px solid var(--borda); background: #fff; font-size: 12px; cursor: pointer; border-top: 2px solid transparent; }
+  .lista-camadas .camada:last-child { border-bottom: 0; }
+  .lista-camadas .camada.sel { background: color-mix(in srgb, var(--azul) 12%, #fff); }
+  .lista-camadas .camada.cai { border-top-color: var(--azul); }
+  .lista-camadas .camada.arrastando { opacity: .4; }
+  .lista-camadas .camada.oculta .nome { opacity: .45; }
+  .lista-camadas button { padding: 2px 0; font-size: 12px; min-width: 0; }
+  .lista-camadas .trava.on { border-color: var(--erro); }
+  .lista-camadas .nome { display: flex; flex-direction: column; overflow: hidden; }
+  .lista-camadas .nome b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lista-camadas .nome b .fx { font-size: 9px; font-weight: 800; border: 1px solid currentColor; border-radius: 3px; padding: 0 2px; margin-left: 4px; }
+  .lista-camadas .nome small { color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .efeitos { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--borda); border-radius: 10px; padding: 8px 10px; background: #fff; }
+  .efeitos .ef { display: flex; flex-direction: column; gap: 4px; }
+  .efeitos .ef > label { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 12px; margin: 0; }
+  .efeitos .ef > label input { width: auto; }
+  .efeitos .params { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding-left: 20px; }
+  .efeitos .params label { font-size: 10px; color: var(--suave); margin: 0; display: flex; flex-direction: column; }
+  .efeitos .params input { padding: 3px 4px; font-size: 11px; }
+  .efeitos .params input[type=color] { padding: 0; height: 24px; }
+  .barra-quadros { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .barra-quadros button {
+    width: auto; padding: 6px 12px; font-size: 12px; font-weight: 600;
+  }
+  .barra-quadros button.atual { background: var(--azul); color: #fff; border-color: var(--azul); }
+  .barra-quadros .some { padding: 6px 9px; }
+  #cores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  #cores label { margin: 0; font-size: 11px; }
+  #cores select { font-size: 12px; padding: 6px 8px; }
+
+  .demanda {
+    display: flex; align-items: center; gap: 12px; padding: 11px 14px;
+    background: var(--painel); border: 1px solid var(--borda); border-radius: 9px;
+    cursor: pointer;
+  }
+  .demanda:hover { border-color: var(--azul-claro); }
+  .demanda .quando {
+    font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+    width: 54px; flex: none; color: var(--azul-claro);
+  }
+  .demanda .oque { flex: 1; min-width: 0; font-size: 12.5px; }
+  .demanda .oque small { display: block; color: var(--suave); font-size: 10.5px; margin-top: 2px; }
+  .lista { display: grid; gap: 6px; }
+
+  /* Formulário de cadastro: aparece sobre o painel, sem trocar de tela. */
+  .folha {
+    position: fixed; inset: 0; z-index: 30; display: grid; place-items: center;
+    background: rgba(0,0,0,.6); padding: 30px;
+  }
+  .folha .caixa {
+    width: 100%; max-width: 620px; max-height: 88vh; overflow-y: auto;
+    background: var(--painel); border: 1px solid var(--borda); border-radius: 13px;
+    padding: 24px 26px 26px;
+  }
+  .folha h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .folha .aviso { margin: 14px 0; }
+  .folha .rodape { display: flex; gap: 8px; margin-top: 22px; }
+  .folha .rodape button { flex: 1; }
+
+  /* Tokens lidos do Figma, com a origem à mostra: é o que permite conferir em
+     vez de confiar. */
+  /* O cadastro do cliente (30/09/2026): seções com o nome das coisas, arquivos com miniatura. */
+  .folha .caixa.cadastro { max-width: 720px; }
+  .secao-cadastro { border-top: 1px solid var(--borda); margin-top: 18px; padding-top: 14px; }
+  .secao-cadastro > .rotulo-secao { margin-bottom: 6px; }
+  .arquivos-cadastro { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .arquivo-cadastro { border: 1px solid var(--borda); border-radius: 10px; padding: 10px; display: grid; grid-template-rows: 74px auto auto 1fr; gap: 4px; background: var(--painel-2); }
+  .arquivo-cadastro .mini { height: 74px; border-radius: 6px; background: var(--painel) center / contain no-repeat; border: 1px solid var(--borda);
+    display: grid; place-items: center; font-size: 10px; color: var(--suave); }
+  .arquivo-cadastro .mini.redonda { width: 74px; justify-self: center; border-radius: 50%; background-size: cover; }
+  .arquivo-cadastro .nome { font-size: 12px; font-weight: 700; }
+  .arquivo-cadastro .onde { font-size: 10.5px; color: var(--suave); }
+  .arquivo-cadastro .acoes { display: grid; gap: 5px; margin-top: 4px; align-self: end; }
+  .arquivo-cadastro .acoes button { font-size: 11px; padding: 6px 8px; }
+  #fDrive { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  #fDrive .subtitulo, #fDrive .aviso { width: 100%; }
+  #fDrive .item-drive { font-size: 11px; padding: 5px 9px; }
+  .cores-cadastro { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+  .cor-cadastro { display: grid; grid-template-columns: 1fr 34px 96px; gap: 6px; align-items: center; }
+  .cor-cadastro label { margin: 0; font-size: 11.5px; }
+  .cor-cadastro input[type=color] { width: 34px; height: 28px; padding: 0; border: 1px solid var(--borda); border-radius: 6px; background: none; }
+  .cor-cadastro input[type=color].vazio { opacity: .35; }
+  .fonte-cadastro { display: grid; grid-template-columns: 90px 1fr auto; gap: 8px; align-items: center; margin-top: 6px; }
+  .fonte-cadastro label { margin: 0; font-size: 11.5px; }
+  .fonte-cadastro .prova-fonte { grid-column: 2 / -1; font-size: 17px; color: var(--texto); }
+  /* no estúdio, o resumo do cadastro no lugar dos botões soltos */
+  .resumo-identidade { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+  .resumo-identidade .mini { width: 54px; height: 40px; border-radius: 6px; border: 1px solid var(--borda); background: var(--painel-2) center / contain no-repeat; }
+  .resumo-identidade .mini.redonda { width: 40px; border-radius: 50%; background-size: cover; }
+  .resumo-identidade .mini.vazia { opacity: .4; }
+  .tokens { display: grid; gap: 7px; margin-top: 12px; }
+  .tokens .linha-token { display: grid; grid-template-columns: 1fr 150px 22px; gap: 8px; align-items: center; }
+  .tokens .linha-token label { margin: 0; font-size: 11px; }
+  .tokens .linha-token .prova { font-size: 10px; color: var(--suave); }
+  .tokens .swatch { width: 22px; height: 22px; border-radius: 5px; border: 1px solid var(--borda); }
+
+  /* Guia da área segura: o Instagram recorta num quadrado para a grade do perfil — a capa
+     de Reels e o card de feed. Fora do 1080x1080 central o conteúdo some lá. A conta agora
+     sai do formato do modelo, então serve para os dois. O guia NÃO entra no PNG. */
+  .guia { position: absolute; inset: 0; pointer-events: none; }
+  .guia .quadrado {
+    position: absolute; left: 0; right: 0;
+    top: calc((var(--arte-a) - var(--arte-l)) / var(--arte-a) / 2 * 100%);
+    height: calc(var(--arte-l) / var(--arte-a) * 100%);
+    border: 1px dashed rgba(255,255,255,.55);
+    /* 30/09/2026, "na preview fica uma borda preta na arte": o escurecido fora do quadrado virava
+       duas faixas pretas em cima e embaixo do card de feed. Fica só a linha tracejada. */
+    outline: 1px dashed rgba(0,0,0,.35); outline-offset: -2px;
+  }
+  .guia .etiqueta {
+    position: absolute; top: calc((var(--arte-a) - var(--arte-l)) / var(--arte-a) / 2 * 100%); left: 50%; transform: translate(-50%,-130%);
+    font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+    color: rgba(255,255,255,.75); background: rgba(0,0,0,.6);
+    padding: 3px 8px; border-radius: 4px; white-space: nowrap;
+  }
+
+  /* Prévia do acabamento: mostra o efeito em vez de só nomeá-lo. */
+  .amostras { display: flex; gap: 10px; margin-top: 10px; }
+  .amostra { flex: 1; cursor: pointer; }
+  .amostra .quadro {
+    position: relative; height: 92px; border-radius: 8px; overflow: hidden;
+    border: 2px solid var(--borda);
+    background-image: var(--amostra-foto); background-size: cover; background-position: center;
+  }
+  .amostra.ativa .quadro { border-color: var(--azul-claro); }
+  .amostra .card {
+    position: absolute; left: 10px; bottom: 10px; right: 10px;
+    display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 999px;
+    font-size: 9px; color: #fff;
+  }
+  .amostra .card .bolinha { width: 16px; height: 16px; border-radius: 50%; background: rgba(255,255,255,.35); }
+  .amostra.com .card { background: rgba(0,0,0,.18); backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px); }
+  .amostra .nome { font-size: 11px; color: var(--suave); text-align: center; margin-top: 6px; }
+  .amostra.ativa .nome { color: var(--texto); font-weight: 600; }
+
+  /* Classificar foto sem sair da tela: é o que destrava o banco de fotos. */
+  .fotos .item .classificar {
+    position: absolute; inset: auto 0 0 0; background: rgba(0,0,0,.85);
+    display: none; padding: 3px;
+  }
+  .fotos .item.bloqueada:hover .classificar { display: block; }
+  .fotos .item .classificar select {
+    width: 100%; font-size: 9px; padding: 2px; border-radius: 4px;
+    background: var(--painel-2); color: var(--texto); border: 1px solid var(--borda);
+  }
+
+  /* ═══════════════════════════════════════════════════════ visual do app de design
+     (23/09/2026) Por último de propósito: vence as regras de cima sem precisar mexer em
+     cada uma. A gramática é a da proposta — canto recortado (0 R 0 R), sombra deslocada
+     no cartão, verde nos botões de ação, grafite com relevo onde a arte aparece. */
+
+  /* A arte fica sobre o grafite, não sobre o claro: é o fundo em que ele julga a peça, e
+     o mesmo da lateral do app de design. */
+  .controles { background: var(--papel); border-right: 0; box-shadow: 1px 0 0 var(--borda); }
+  .palco { position: relative; background: var(--escuro); color: #fff; }
+  .palco > *:not(.topografia) { position: relative; z-index: 1; }
+  .topografia { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.4s ease; pointer-events: none; }
+  .topografia.pronta { opacity: 1; }
+  .moldura { border: 1px solid rgba(255,255,255,.14); border-radius: 0 18px 0 18px; }
+
+  .titulo { font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+  legend, .rotulo-secao { font-weight: 800; }
+  input[type=text], input[type=search], input[type=number], select, textarea { background: #fff; border-radius: 0 10px 0 10px; }
+  input:focus, select:focus, textarea:focus { outline-color: var(--azul); }
+  input[type=checkbox], input[type=range] { accent-color: var(--azul); }
+
+  button { border-radius: 0 12px 0 12px; font-weight: 700; background: #fff; border-color: var(--borda); transition: background .2s, border-color .2s, transform .15s, box-shadow .2s; }
+  button:hover:not(:disabled) { border-color: var(--texto); }
+  button.ativo, button.principal { color: #fff; box-shadow: 0 6px 16px rgba(18, 129, 61, .28); }
+  button.principal:hover:not(:disabled) { background: var(--azul-claro); border-color: var(--azul-claro); transform: translateY(-1px); }
+  button.ok { color: #fff; box-shadow: 0 6px 16px rgba(26, 41, 72, .28); }
+  button.ok:hover:not(:disabled) { background: #000; border-color: #000; }
+
+  /* No grafite, chip e botão viram o "Sincronizar" da lateral: contorno claro, fundo quase nada. */
+  .palco .chip, .palco button { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.16); color: #e6e6ea; }
+  .palco button:hover:not(:disabled) { background: rgba(255,255,255,.1); border-color: var(--verde-neon); }
+  .palco .chip.bom { color: var(--verde-neon); }
+  .palco .chip.ruim, .palco .chip.estourou { color: #ff9c97; border-color: rgba(255,156,151,.5); }
+  .palco .chip.atencao { color: #ffcf7a; border-color: rgba(255,207,122,.5); }
+  .chip { border-radius: 999px; font-weight: 600; }
+  .chip.atencao { color: #8a5800; }
+  .chip.estourou { color: var(--erro); }
+
+  .aviso { border-radius: 0 12px 0 12px; font-weight: 600; }
+  .aviso.erro { background: #fbe7e6; color: #9e2a25; }
+  .aviso.bom { background: var(--verde-claro); color: var(--azul-claro); }
+  .aviso.atencao { background: #fff4d6; color: #7a5a10; }
+
+  /* Rótulos por cima de foto: continuam brancos, a foto é escura por baixo. */
+  .fotos .item .tag, .takes .take b { color: #fff; }
+  .fotos .item, .takes .take, .amostra .quadro { border-radius: 0 10px 0 10px; }
+
+  /* Painel: o chão claro quadriculado do app de design, com a faixa grafite no alto. */
+  #painel { background: var(--fundo) url('fundo-grade-claro.png') center / cover fixed; padding: 0 0 60px; }
+  #painel > .secao { max-width: 1180px; margin: 0 auto 34px; padding: 0 44px; }
+  .cabeca.heroi { position: relative; overflow: hidden; background: var(--escuro); color: #fff; border: 0; padding: 46px 44px 34px; margin-bottom: 34px; align-items: flex-end; }
+  .cabeca.heroi > *:not(.topografia) { position: relative; z-index: 1; }
+  .cabeca.heroi h1 { font-size: 34px; font-weight: 800; line-height: 1.1; letter-spacing: -.01em; }
+  .cabeca.heroi .sub { color: #a9a9ae; font-size: 13px; }
+  .cabeca.heroi .marca-app { font-size: 11px; letter-spacing: .42em; text-transform: uppercase; color: var(--verde-neon); margin-bottom: 10px; font-weight: 700; }
+  .cabeca.heroi .traco { height: 5px; width: 120px; margin-top: 14px; background: linear-gradient(90deg, var(--azul), rgba(31,174,85,0)); }
+  .cabeca.heroi button { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.16); color: #fff; }
+  .cabeca.heroi button:hover:not(:disabled) { background: rgba(255,255,255,.1); border-color: var(--verde-neon); }
+  .secao h2 { font-weight: 800; }
+
+  /* Os espaços (Story 10.2): a entrada "Em qual espaço?", como a troca de equipe do Figma, e o seletor
+     no alto do painel. Grafite com relevo, o mesmo chão da faixa do painel. */
+  .entrada-espaco { position: fixed; inset: 0; z-index: 40; overflow-y: auto; background: var(--escuro); color: #fff; display: grid; place-items: center; padding: 40px 24px; }
+  .entrada-espaco.escondido { display: none; }
+  .entrada-espaco > *:not(.topografia) { position: relative; z-index: 1; }
+  .entrada-espaco .ee-miolo { width: 100%; max-width: 860px; }
+  .entrada-espaco .marca-app { font-size: 11px; letter-spacing: .42em; text-transform: uppercase; color: var(--verde-neon); margin-bottom: 10px; font-weight: 700; }
+  .entrada-espaco h1 { font-size: 34px; font-weight: 800; letter-spacing: -.01em; }
+  .entrada-espaco .sub { color: #a9a9ae; font-size: 13px; margin-top: 4px; }
+  .entrada-espaco .ee-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; margin-top: 30px; }
+  /* 22/10/2026, a referência dele: a grade de arquivos do Figma — capa em cima, ícone + nome + detalhe embaixo */
+  .ee-cartao { position: relative; text-align: left; display: flex; flex-direction: column; padding: 0; overflow: hidden; background: #1e1e21; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; color: #fff; cursor: pointer; font: inherit; }
+  .ee-cartao:hover, .ee-cartao:focus-visible { border-color: rgba(255,255,255,.4); outline: none; }
+  .ee-cartao.atual { border-color: var(--verde-neon); box-shadow: 0 0 0 1px var(--verde-neon); }
+  .ee-capa { display: block; aspect-ratio: 16 / 9; background: #fff; overflow: hidden; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .ee-capa img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ee-capa.sem-imagem { display: grid; place-items: center; background: radial-gradient(120% 120% at 20% 0%, color-mix(in srgb, var(--cor, #444) 85%, #fff), var(--cor, #444) 55%, color-mix(in srgb, var(--cor, #444) 55%, #000)); }
+  .ee-capa.sem-imagem > span { font-size: 54px; font-weight: 800; color: rgba(255,255,255,.92); letter-spacing: -.02em; }
+  .ee-capa.novo { background: rgba(255,255,255,.04); border-bottom: 1px dashed rgba(255,255,255,.2); }
+  .ee-capa.novo > span { color: #8d8d92; font-weight: 300; }
+  .ee-base { display: flex; align-items: center; gap: 12px; padding: 14px 16px 16px; }
+  .ee-cartao .ee-cor { flex: none; width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; font-weight: 800; font-size: 12px; color: #fff; border: 1px solid rgba(255,255,255,.25); }
+  .ee-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .ee-cartao b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ee-cartao small { color: #a9a9ae; font-size: 12px; font-weight: 500; }
+  .ee-cartao .ee-selo { position: absolute; top: 10px; right: 10px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #111; background: var(--verde-neon); padding: 3px 8px; border-radius: 999px; font-weight: 700; }
+  .ee-cartao.novo { border-style: dashed; color: #cfcfd3; }
+  .ee-cartao.novo .ee-cor { background: transparent; border-style: dashed; }
+  .ee-capa-ed .ee-capa { border-radius: 6px; border: 1px solid rgba(255,255,255,.15); }
+  .ee-capa-ed .ee-capa.sem-imagem > span { font-size: 36px; }
+  .ee-form { display: flex; flex-direction: column; gap: 8px; cursor: default; padding: 16px; }
+  .ee-form input[type=text] { color: var(--texto); }
+  .ee-google { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid rgba(255,255,255,.12); border-radius: 6px; }
+  .ee-google .sutil { font-size: 12px; color: #a9a9ae; }
+  .ee-form .linha { display: flex; gap: 8px; align-items: center; }
+  .ee-form input[type=color] { width: 38px; height: 32px; padding: 0; border: 1px solid rgba(255,255,255,.25); background: none; border-radius: 0 8px 0 8px; }
+  .ee-form button { font-size: 12px; padding: 7px 12px; }
+  .ee-grade.editando .ee-cartao:not(.novo) { border-style: dashed; }
+  .ee-form .ee-rot { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #a9a9ae; }
+  .ee-form .ee-erro { color: #ff9c97; font-size: 12px; }
+  .entrada-espaco .ee-rodape { margin-top: 22px; display: flex; gap: 10px; align-items: center; color: #a9a9ae; font-size: 12px; }
+  .entrada-espaco .ee-rodape button { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.16); color: #fff; font-size: 12px; padding: 7px 14px; }
+  .bt-espaco { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; padding: 6px 12px 6px 8px; margin-bottom: 14px; }
+  .bt-espaco i { width: 14px; height: 14px; border-radius: 0 5px 0 5px; border: 1px solid rgba(255,255,255,.3); }
+
+  .cartao, .modelo, .demanda, .folha .caixa {
+    background: #fff; border: 0; border-radius: 0 18px 0 18px;
+    box-shadow: -8px 10px 0 -6px rgba(0,0,0,.1), 0 1px 2px rgba(0,0,0,.05);
+  }
+  .demanda { border-radius: 0 14px 0 14px; }
+  .cartao:hover, .modelo:hover, .demanda:hover { border-color: transparent; transform: translateY(-2px); box-shadow: 0 12px 30px rgba(0,0,0,.1); }
+  .cartao, .modelo, .demanda { transition: transform .18s var(--curva), box-shadow .18s var(--curva); }
+  .cartao .nome { font-weight: 800; }
+  .modelo .nome { font-weight: 700; }
+  .demanda .quando { color: var(--azul-claro); font-weight: 800; }
+  .folha { background: rgba(32,33,35,.6); }
+  .amostras-cor i { border-radius: 0 6px 0 6px; }
+
+  /* ── opções da demanda (Story 1.3, 23/09/2026) ────────────────────────────
+     A peça pronta em cada modelo, lado a lado: escolher olhando. A folha é a mesma do
+     cadastro, só mais larga — as capas são altas e três precisam caber numa linha. */
+  .folha .caixa.larga { max-width: 1100px; }
+  /* Modelo do Figma (28/09/2026): a lista de camadas com o papel de cada uma. */
+  .fig-camadas { display: grid; gap: 6px; max-height: 46vh; overflow-y: auto; padding-right: 10px; margin-top: 6px; }
+  .fig-camada { align-items: center; flex-wrap: nowrap; }
+  .fig-camada .chip { width: 26px; text-align: center; flex: none; }
+  .fig-posicao { font-weight: 700; font-size: 13px; margin: 10px 0 2px; }
+  .fig-camada .fig-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+  .fig-camada select { flex: none; width: 260px; max-width: 45%; }
+  .grade-opcoes { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(170px, 200px)); margin-top: 16px; align-items: start; }
+  .opcao { background: #fff; border-radius: 0 18px 0 18px; overflow: hidden; box-shadow: -8px 10px 0 -6px rgba(0,0,0,.1), 0 1px 2px rgba(0,0,0,.05); cursor: pointer; transition: transform .18s var(--curva), box-shadow .18s var(--curva); }
+  .opcao:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(0,0,0,.14); }
+  .opcao img, .opcao .vazia { display: block; width: 100%; background: var(--escuro); object-fit: cover; }
+  .opcao .vazia { display: grid; place-items: center; padding: 20px; color: #cfcfd3; font-size: 12px; text-align: center; }
+  .opcao.sem-imagem { cursor: default; opacity: .85; }
+  .opcao.sem-imagem:hover { transform: none; }
+  .opcao .corpo { padding: 12px 14px 14px; display: grid; gap: 8px; justify-items: start; }
+  .opcao .nome { font-size: 12.5px; font-weight: 700; line-height: 1.3; }
+  .opcao .miudo { font-size: 10.5px; color: var(--suave); }
+  .chip.atencao { border-color: var(--alerta); }
+
+  /* O tipo da demanda (Story 1.5): carrossel, estático e capa são trabalhos diferentes. */
+  .demanda .tipo { display: inline-block; font-size: 9.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px; margin-right: 8px; border-radius: 0 6px 0 6px; background: var(--painel-2); color: var(--suave); vertical-align: 1px; }
+  .demanda .tipo.t-capa { background: var(--verde-claro); color: var(--azul-claro); }
+  .demanda .tipo.t-carrossel { background: #e5ebf7; color: #1a2948; }
+  .demanda .tipo.t-estatico { background: #fff4d6; color: #7a5a10; }
+  .demanda.bloqueada { opacity: .6; }
+  /* A cópia recém-duplicada (Story 3.2): é nela que se mexe. */
+  .modelo.recem-criado { outline: 3px solid var(--azul); outline-offset: 3px; }
+
+  /* ── editor de modelo (Story 3.3) ─────────────────────────────────────────
+     A arte à esquerda, reduzida para caber; os números à direita. As caixas dos blocos ficam
+     numa camada por cima do iframe — é ela que recebe o mouse, não a arte. */
+  .folha.editor-modelo { padding: 16px; }
+  /* 28/09/2026 (print do PC): com max-height: none a caixa ficava mais alta que a janela numa tela
+     menor — centralizada e sem rolagem, cortava o topo e os botões de salvar. Agora cabe na janela;
+     o painel da direita rola sozinho e o rodapé (Desfazer · Fechar · Salvar) fica preso no pé. */
+  .folha .caixa.ed-caixa { max-width: none; width: auto; max-height: calc(100vh - 32px); overflow: hidden; display: flex; gap: 22px; align-items: flex-start; }
+  /* padding-right: no Mac a barra de rolagem flutua POR CIMA do conteúdo (sem ocupar largura) e
+     cobria a última bolinha de cor; 12 px deixam tudo fora dela. */
+  .ed-caixa .ed-lado { max-height: calc(100vh - 32px - 50px); overflow-y: auto; padding-right: 12px; }
+  /* Nada sai pela borda do painel (28/09/2026, 2º print do PC: "ficar arrastando pro lado no painel
+     e cortando algumas opções não é legal"). As fileiras quebram linha em vez de empurrar para fora;
+     caixa de seleção e campo nunca passam da largura. Conferido pelo qa-painel em 3 tamanhos de
+     janela, com cada tipo de elemento selecionado. */
+  .ed-caixa .ed-lado { overflow-x: hidden; }
+  .ed-caixa .ed-lado .linha { flex-wrap: wrap; row-gap: 6px; }
+  .ed-caixa .ed-lado .linha > * { min-width: 0; }
+  .ed-caixa .ed-lado .linha.solta > button { flex: 0 1 auto; }
+  .ed-caixa .ed-lado select,
+  .ed-caixa .ed-lado textarea,
+  .ed-caixa .ed-lado input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { max-width: 100%; min-width: 0; box-sizing: border-box; }
+  /* 15/10/2026: com o Refazer eram 5 botões numa coluna estreita — o nome quebrava em 3 linhas e o
+     "Fechar" saía cortado (print dele). Quebra em duas linhas, nome inteiro numa linha só. */
+  .ed-caixa .ed-lado > .rodape { flex-wrap: wrap; }
+  .ed-caixa .ed-lado > .rodape button { flex: 1 1 auto; white-space: nowrap; padding: 9px 12px; min-width: 0; }
+  .ed-caixa .ed-lado > .rodape { position: sticky; bottom: 0; z-index: 2; background: var(--painel); margin-top: 16px; padding: 10px 0 2px; box-shadow: 0 -10px 12px -8px rgba(0,0,0,.35); }
+  .ed-palco { position: relative; flex: none; overflow: hidden; background: var(--escuro); border-radius: 0 12px 0 12px; }
+  /* Área de trabalho do editor (26/09/2026): barra, rolagem com zoom, grade e réguas. */
+  .ed-coluna { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .ed-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .ed-barra button, .ed-barra select { font-size: 11px; padding: 5px 9px; width: auto; }
+  .ed-zoom-valor { font-size: 11px; color: var(--suave); min-width: 40px; text-align: center; }
+  .ed-sep { width: 1px; height: 18px; background: var(--borda); margin: 0 4px; }
+  .ed-rolagem { max-width: calc(100vw - 440px); max-height: calc(100vh - 170px); overflow: auto; border-radius: 0 12px 0 12px; }
+  .ed-tercos { position: absolute; inset: 0; pointer-events: none; z-index: 3;
+    background:
+      linear-gradient(to right, transparent calc(33.333% - 0.5px), rgba(255,80,160,.75) calc(33.333% - 0.5px), rgba(255,80,160,.75) calc(33.333% + 0.5px), transparent calc(33.333% + 0.5px), transparent calc(66.666% - 0.5px), rgba(255,80,160,.75) calc(66.666% - 0.5px), rgba(255,80,160,.75) calc(66.666% + 0.5px), transparent calc(66.666% + 0.5px)),
+      linear-gradient(to bottom, transparent calc(33.333% - 0.5px), rgba(255,80,160,.75) calc(33.333% - 0.5px), rgba(255,80,160,.75) calc(33.333% + 0.5px), transparent calc(33.333% + 0.5px), transparent calc(66.666% - 0.5px), rgba(255,80,160,.75) calc(66.666% - 0.5px), rgba(255,80,160,.75) calc(66.666% + 0.5px), transparent calc(66.666% + 0.5px)); }
+  .ed-numeros label.arrastavel { cursor: ew-resize; user-select: none; }
+  .ed-grade { position: absolute; inset: 0; pointer-events: none; z-index: 3;
+    background-image: linear-gradient(to right, rgba(255,255,255,.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,.16) 1px, transparent 1px); }
+  .ed-reguas { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+  .ed-regua-x, .ed-regua-y { position: absolute; font-size: 9px; color: #fff; background: rgba(0,0,0,.55); padding: 0 3px; border-radius: 2px; }
+  .ed-regua-x { top: 0; transform: translateX(-50%); border-left: 1px solid #fff; }
+  .ed-regua-y { left: 0; transform: translateY(-50%); border-top: 1px solid #fff; }
+  .ed-arte { position: absolute; left: 0; top: 0; border: 0; transform-origin: top left; pointer-events: none; }
+  .ed-guia { position: absolute; left: 0; right: 0; border-top: 1px dashed rgba(255,255,255,.5); border-bottom: 1px dashed rgba(255,255,255,.5); pointer-events: none; }
+  .ed-camada { position: absolute; inset: 0; }
+  .ed-bloco { position: absolute; outline: 1px dashed rgba(75, 224, 131, .8); cursor: move; }
+  .ed-bloco:hover { outline: 2px solid rgba(75, 224, 131, .9); }
+  .ed-bloco.sel { outline: 2px solid var(--verde-neon); background: rgba(75, 224, 131, .08); }
+  .ed-rotulo { position: absolute; left: 0; top: -18px; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #fff; background: rgba(0,0,0,.6); padding: 1px 6px; border-radius: 0 6px 0 6px; white-space: nowrap; pointer-events: none; }
+  .ed-bloco.sel .ed-rotulo { background: var(--azul-claro); }
+  .ed-alca { position: absolute; right: -8px; bottom: -8px; width: 16px; height: 16px; background: var(--verde-neon); border: 2px solid #fff; border-radius: 50%; cursor: nwse-resize; }
+  .ed-lado { width: 320px; flex: none; }
+  .ed-blocos { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ed-blocos button { font-size: 11px; padding: 6px 10px; }
+  .ed-numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ed-numeros label { margin: 0; font-size: 11px; }
+</style>
+</head>
+<body class="no-painel">
+
+<!-- Story 10.2: ao abrir (com mais de um espaço) e pelo seletor do alto do painel. painel.js desenha. -->
+<div class="entrada-espaco escondido" id="entradaEspaco" role="dialog" aria-labelledby="eeTitulo">
+  <canvas class="topografia" aria-hidden="true"></canvas>
+  <div class="ee-miolo">
+    <div class="marca-app">Biel</div>
+    <h1 id="eeTitulo">Em qual espaço?</h1>
+    <div class="sub">Cada espaço tem os clientes, os modelos e as peças dele. Dá para trocar depois, no alto do painel.</div>
+    <div class="ee-grade" id="eeGrade"></div>
+    <div class="ee-rodape"><button id="eeFechar" class="escondido">Voltar ao painel</button><button id="eeEditar" title="Renomear, trocar a cor ou apagar um espaço">Editar espaços</button><span id="eeDica">Enter abre o último espaço.</span></div>
+  </div>
+</div>
+
+<div id="painel">
+  <div class="cabeca heroi">
+    <canvas class="topografia" aria-hidden="true"></canvas>
+    <div>
+      <button id="btEspaco" class="bt-espaco" title="Trocar de espaço"><i id="btEspacoCor"></i><span id="btEspacoNome">Principal</span> ⇅</button>
+      <div class="marca-app">Biel</div>
+      <h1>Gerador de Artes</h1>
+      <div class="sub" id="painelSub">carregando…</div>
+      <div class="traco"></div>
+    </div>
+    <div class="direita">
+      <button id="btNovoCliente">+ Cliente</button>
+      <button id="btAtualizarPainel">↻</button>
+      <button id="btAtualizarApp" title="Busca a versão nova do Biel e reinicia o app já nela (no Mac: reinicia com o código mais novo)">⟳ Atualizar o app</button>
+      <button id="btAjustes" title="Sincronia com o outro computador e Google Drive">⚙ Ajustes</button>
+      <span id="seloSync" class="chip escondido" title="Sincronia com o outro computador"></span>
+      <!-- o lote preparando (Story 9.2b): também no estúdio (#chipLoteEstudio); clicar volta ao painel -->
+      <span id="chipLote" class="chip bom chip-lote escondido" role="button"></span>
+    </div>
+  </div>
+
+  <section class="secao">
+    <header>
+      <h2>Clientes</h2>
+      <span class="conta" id="contaClientes"></span>
+    </header>
+    <div class="grade" id="gradeClientes"></div>
+  </section>
+
+  <section class="secao">
+    <header>
+      <h2>Modelos</h2>
+      <span class="conta" id="contaModelos"></span>
+      <button id="btNovoModelo">+ Modelo</button>
+      <button id="btDoZero" title="Tela em branco no formato escolhido — você monta no editor">Do zero</button>
+      <button id="btDoFigma" title="Cole o link de um frame do Figma: cada camada vira um elemento do editor">Do Figma</button>
+      <button id="btVerModelos">ver com a identidade de…</button>
+      <!-- 13/10/2026: os modelos que servem ao cliente da identidade (gerais + os dele), ou todos -->
+      <div class="linha solta" id="filtroModelos" style="gap:4px">
+        <button data-filtro="cliente" class="principal" style="font-size:11px;padding:6px 10px">Deste cliente</button>
+        <button data-filtro="todos" style="font-size:11px;padding:6px 10px">Todos</button>
+      </div>
+      <!-- 10.3: marcar vários e mandar todos para o mesmo "Para quem é" -->
+      <button id="btMarcarModelos" title="Marcar vários modelos e mandar todos para um espaço ou cliente">Marcar vários</button>
+      <!-- Só aparece com algo dentro (25/09/2026): lixeira vazia é botão sem efeito. -->
+      <button id="btLixeira" class="escondido" title="Modelos apagados — voltam com um clique">lixeira</button>
+    </header>
+    <div class="barra-marcados escondido" id="barraMarcados"><span id="bmConta"></span><button id="bmParaQuem" class="principal">Para quem é…</button><button id="bmCancelar">Cancelar</button></div>
+    <div class="grade grade-modelos" id="gradeModelos"></div>
+  </section>
+
+  <section class="secao">
+    <header>
+      <h2>Minhas demandas</h2>
+      <button id="btDemandasPainel">minhas</button>
+      <button id="btTodasDemandas">todas as capas</button>
+    </header>
+    <div class="filtro-demandas escondido" id="filtroDemandasPainel"></div>
+    <!-- o lote (Story 9.2b): marcar até 20, Preparar N, a barra e o resultado de cada demanda -->
+    <div class="lote-painel escondido" id="lotePainel"></div>
+    <div class="lista" id="listaDemandas"></div>
+  </section>
+
+  <section class="secao">
+    <header><h2>Últimas peças</h2></header>
+    <div class="lista" id="listaPecas"></div>
+  </section>
+</div>
+
+<div class="controles escondido">
+  <div class="linha solta" style="margin-bottom:14px">
+    <button id="btVoltarPainel" style="font-size:11px;padding:6px 10px">← Painel</button>
+    <span id="chipLoteEstudio" class="chip bom chip-lote escondido" role="button"></span>
+    <!-- aberta pelo "Ajustar" da revisão do lote (9.3b): volta à revisão, gerando a peça se ele mexeu -->
+    <span id="chipVoltarRevisao" class="chip bom chip-lote escondido" role="button">↩ voltar à revisão</span>
+    <button id="btDesfazer" style="font-size:11px;padding:6px 10px" title="Desfaz a última mudança (Cmd+Z)" disabled>↶ Desfazer</button>
+  </div>
+  <div class="titulo" id="titulo">Gerador de Artes</div>
+  <div class="subtitulo" id="assinatura">carregando…</div>
+
+  <!-- A demanda vem primeiro: quando existe, ela já diz cliente, data e frase. -->
+  <fieldset>
+    <legend>Demanda do ClickUp</legend>
+    <!-- As minhas primeiro: a pergunta do dia é "o que é meu", não "o que
+         existe". Mesma regra do plugin do Figma. -->
+    <div class="linha solta">
+      <button id="btMinhas" class="principal" style="flex:1">Minhas demandas</button>
+      <button id="btTodas" style="flex:none">todas as capas</button>
+    </div>
+    <div class="filtro-demandas escondido" id="filtroDemandasEstudio"></div>
+    <div id="listaCapas"></div>
+    <details style="margin-top:10px">
+      <summary class="subtitulo" style="cursor:pointer">ou cole o link da tarefa</summary>
+      <div class="linha" style="margin-top:6px">
+        <input type="text" id="tarefa" placeholder="link ou id" />
+        <button id="btPuxar" style="flex:none">Puxar</button>
+      </div>
+    </details>
+    <div class="subtitulo" id="infoDemanda" style="margin-top:8px"></div>
+    <!-- Os links da descrição, FIXOS (29/09/2026): antes o material vinha num recado que o próximo aviso apagava. -->
+    <div id="linksDemanda" class="links-demanda escondido"></div>
+    <!-- o rascunho restaurado, fixo (o recado seguinte apagava o "Começar do zero", 29/09/2026) -->
+    <div id="barraRascunho" class="linha solta escondido" style="margin-top:8px;align-items:center"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Cliente e modelo</legend>
+    <select id="cliente"></select>
+    <label for="modelo">Modelo</label>
+    <select id="modelo"></select>
+    <div class="subtitulo" id="descModelo"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend id="legendaTexto">Texto da capa</legend>
+    <!-- Carrossel: cada quadro tem o seu texto, e a barra troca entre eles. -->
+    <div id="barraQuadros" class="barra-quadros escondido"></div>
+    <div id="campos"></div>
+    <!-- 29/09/2026, relato dele no antes e depois da Dra. Exemplo: "não tem como adicionar uma caixa de texto". -->
+    <button id="btMaisCaixa" class="mais-caixa" title="Abre o editor do modelo, na posição deste quadro, com uma caixa de texto nova">+ caixa de texto</button>
+    <!-- mockup V2 (15/10/2026): as ferramentas do texto e do card ficam junto do texto, na esquerda -->
+    <div class="ferramentas-card">
+  <!-- Story 8.7: o texto escolhido (clique nele na prévia) -->
+  <div id="textoSel" class="texto-sel escondido">
+    <div class="lat-topo"><b id="nomeTextoSel">Texto</b><button id="btTipoPadrao" title="Volta alinhamento, entrelinha, espaçamento e caixa ao do modelo">Padrão</button></div>
+    <div class="alinhar"><button data-tipo-alinhar="esquerda" title="Alinhar o texto à esquerda">⇤</button><button data-tipo-alinhar="centro" title="Centralizar o texto">↔</button><button data-tipo-alinhar="direita" title="Alinhar o texto à direita">⇥</button></div>
+    <div class="params">
+      <label>entrelinha<input id="tipoEntrelinha" type="text" inputmode="decimal" data-num data-passo="0.05" data-min="0.7" data-max="2.5" /></label>
+      <label>espaço entre letras<input id="tipoEspaco" type="text" inputmode="decimal" data-num data-passo="10" data-min="-100" data-max="300" /></label>
+    </div>
+    <!-- Story 8.15: estilos de texto da marca e a fonte com prévia ao passar o mouse -->
+    <div class="estilos-marca" id="estilosMarca"></div>
+    <div class="fontes-marca" id="fontesMarca"></div>
+    <div id="posicaoTexto" class="posicao-texto">
+      <span class="dica">Na área segura:</span>
+      <div class="alinhar"><button data-pos="esquerda" title="Encostar na margem esquerda">⇤</button><button data-pos="centroX" title="Centralizar na horizontal">↔</button><button data-pos="direita" title="Encostar na margem direita">⇥</button><button data-pos="topo" title="Encostar no alto da área segura">⤒</button><button data-pos="centroY" title="Centralizar na vertical">↕</button><button data-pos="base" title="Encostar embaixo da área segura">⤓</button></div>
+      <button id="btDistribuir" style="font-size:11px;padding:4px 6px" title="Os textos do card com o mesmo espaço entre eles, na vertical">Distribuir os textos (espaço igual)</button>
+      <div class="dica">Arrastar o texto gruda no centro, nas bordas e nos outros textos (⌘ solta).</div>
+    </div>
+    <label class="chk"><input type="checkbox" id="tipoCaixaAlta" /> CAIXA ALTA</label>
+    <label class="chk"><input type="checkbox" id="tipoEquilibrar" /> linhas equilibradas (título sem palavra sozinha embaixo)</label>
+    <!-- 21/10/2026: o retângulo atrás do texto, com cor, margem, cantos e opacidade -->
+    <div id="fundoTexto" class="fundo-texto">
+      <label class="chk" title="Marcada quando o texto tem retângulo atrás (o do modelo ou um seu). Desmarcar tira o retângulo, só neste card."><input type="checkbox" id="tipoFundo" /> retângulo de fundo atrás do texto <small id="origemFundo" class="subtitulo"></small></label>
+      <div id="fundoTextoControles" class="escondido">
+        <div id="fundoTextoCor" class="cor-camada"></div>
+        <div class="params">
+          <label>margem<input id="fundoMargem" type="text" inputmode="decimal" data-num data-passo="2" data-min="0" data-max="200" /></label>
+          <label>cantos<input id="fundoRaio" type="text" inputmode="decimal" data-num data-passo="2" data-min="0" data-max="200" /></label>
+          <label>opacidade %<input id="fundoAlfa" type="text" inputmode="decimal" data-num data-passo="5" data-min="0" data-max="100" /></label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Story 8.9: levar o estilo deste card para os outros -->
+  <div id="levarEstilo" class="levar-estilo escondido">
+    <div class="lat-topo"><b>Levar para outros cards</b><button id="btCopiarEstilo" title="Copiar o estilo deste card (⌘⌥C)">Copiar estilo</button></div>
+    <div class="grupos">
+      <label><input type="checkbox" data-grupo="texto" checked /> fonte, tamanho e tipografia</label>
+      <label><input type="checkbox" data-grupo="posicao" /> posição dos textos</label>
+      <label><input type="checkbox" data-grupo="cores" /> cores</label>
+      <label><input type="checkbox" data-grupo="camadas" /> camadas, efeitos e degradê</label>
+    </div>
+    <div class="cards-alvo" id="cardsAlvo"></div>
+    <button id="btColarEstilo" class="ok" disabled title="Colar o estilo copiado nos cards marcados (⌘⌥V)">Colar</button>
+    <div class="receitas" id="receitas"></div>
+    <label class="chk sincronia"><input type="checkbox" id="chkSincronia" /> Sincronia: o que eu mudar neste card vai para todos (só o que mudou, nunca o texto)</label>
+  </div>
+  <!-- Story 8.6: variantes do card e o degradê sobre a foto -->
+  <div class="variantes" id="variantesCard"></div>
+    </div>
+  </fieldset>
+
+  <!-- As cores dos blocos, escolhidas na identidade do cliente (17/09/2026). -->
+  <fieldset id="fsCores" class="escondido">
+    <legend>Cores desta peça</legend>
+    <div id="cores"></div>
+    <!-- a cor de cada forma do modelo do Figma, por card (30/09/2026) -->
+    <div id="coresFormas" class="escondido"></div>
+    <div class="subtitulo">"modelo" = a cor que o modelo já escolhe na marca do cliente.</div>
+  </fieldset>
+
+  <!-- Logo e seta soltas (25/09/2026): aparece quando o modelo tem uma delas. -->
+  <fieldset id="fsSoltos" class="escondido">
+    <legend>Logo e seta</legend>
+    <div class="subtitulo">Arraste a logo e a seta na prévia. A roda do mouse sobre a logo muda o tamanho.</div>
+    <div id="linhaLogoSolta">
+      <label>Tamanho da logo <span id="logoAlturaValor" class="subtitulo"></span>
+        <input type="range" id="logoAltura" min="24" max="300" step="1" />
+      </label>
+      <div class="linha solta">
+        <button id="btLogoLugar" title="A logo volta para onde o modelo põe">Logo no lugar do modelo</button>
+      </div>
+    </div>
+    <div id="linhaSetaSolta" class="linha solta">
+      <button id="btSetaSim">Com seta</button>
+      <button id="btSetaNao">Sem seta</button>
+      <button id="btSetaLugar" title="A seta volta para onde o modelo põe">Seta no lugar</button>
+    </div>
+  </fieldset>
+
+  <!-- Story 8.32 (20/10/2026): a biblioteca da marca — selos, CTAs e assinatura para levar ao card -->
+  <fieldset id="fsBiblioteca">
+    <legend>Biblioteca</legend>
+    <button id="btGuardarBib" style="width:100%" title="Guarda a camada escolhida na lista (Shift para várias) para usar em qualquer card">+ guardar na biblioteca</button>
+    <div id="formGuardarBib" class="guardar-bib escondido">
+      <input id="nomeBib" type="text" maxlength="60" placeholder="nome (ex.: CTA Agende, Selo, Assinatura)" />
+      <div class="onde-bib">
+        <label><input type="radio" name="ondeBib" value="cliente" checked /> Desta marca</label>
+        <label><input type="radio" name="ondeBib" value="geral" /> <span class="rot-este-espaco">Geral (todos os clientes)</span></label>
+        <label class="so-com-espacos escondido"><input type="radio" name="ondeBib" value="todos" /> Todos os espaços</label>
+      </div>
+      <div class="linha"><button class="principal" id="btConfirmarBib">Guardar</button><button id="btCancelarBib">Cancelar</button></div>
+    </div>
+    <div class="rot-bib">Desta marca</div>
+    <div id="bibMarca" class="lista-bib"></div>
+    <div class="rot-bib">Geral</div>
+    <div id="bibGeral" class="lista-bib"></div>
+    <div class="subtitulo">Clique: no centro da área segura · arraste para o card · Shift + clique: em todos os cards</div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Foto</legend>
+    <!-- Antes e depois (29/09/2026): com duas fotos no quadro, qual delas a escolha e o ajuste mexem. -->
+    <!-- 01/10/2026: card (ou peça) só texto, sem foto — a copy pede ou ele escolhe -->
+    <div id="chaveSoTexto" class="linha solta" style="align-items:center;margin-bottom:8px"></div>
+    <!-- Epic 011: o layout DESTE card — o do modelo ou um modelo de card -->
+    <div id="layoutDoCard" class="linha solta layout-do-card escondido" style="align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap"></div>
+    <!-- Story 11.3: a fila de cadastro de modelos de card (um card do Figma por vez) -->
+    <div id="filaDeCards" class="fila-cards escondido"></div>
+    <div id="alvoFoto" class="linha solta escondido" style="margin-bottom:8px"></div>
+    <div class="grade-botoes">
+      <button id="btDrive" title="Abre as pastas de material deste cliente no Drive">📁 Drive do cliente</button>
+      <button id="btFotosDrive" title="As fotos da pasta Fotos-Cliente-Clínica do cliente, aqui dentro">📷 Fotos do cliente</button>
+      <!-- 07/10/2026: só para quem tem "Fotos no Drive" no cadastro — uma foto aleatória por card, sem repetir. -->
+      <button id="btSortearCliente" class="escondido" title="Uma foto aleatória das pastas cadastradas do cliente em cada card (card só texto fica sem). Clicar de novo sorteia outra combinação.">🎲 Sortear nos cards</button>
+      <button id="btPrint" title="Usa a captura de tela mais recente da Mesa">Print da Mesa</button>
+      <button id="btArquivo">Arquivo…</button>
+      <!-- Aparece só quando a foto é menor que a capa: gastar crédito numa foto
+           que já tem pixel sobrando não muda nada na arte. -->
+      <button id="btMelhorar" class="escondido" title="Sobe a resolução com IA (Magnific)">✨ Melhorar</button>
+      <!-- 26/10/2026: a foto gerada por IA (Freepik), com a chave do espaço; o custo aparece antes. -->
+      <button id="btGerarImagem" title="Gera a foto da peça por IA (Freepik/Magnific), com a conta do espaço — o custo aparece antes">✨ Gerar imagem</button>
+      <!-- 29/09/2026: recorta a pessoa/objeto, sem crédito e sem internet (o modelo baixa uma vez). -->
+      <button id="btSemFundo" title="Tira o fundo da foto selecionada — de graça, no próprio app">✂ Remover fundo</button>
+      <!-- 29/09/2026, "uma opção de remover todas as fotos no lugar de uma por vez": todas as fotos da peça (e de todos os cards). -->
+      <button id="btSemFundoTodas" title="Tira o fundo de TODAS as fotos da peça — de todos os cards, no carrossel">✂ Remover de todas</button>
+    </div>
+    <div id="pastasDrive"></div>
+    <!-- Foto de fora só entra no acervo se for pedido: guardar sozinho enche o
+         banco de print de teste, e é o acervo que alimenta a escolha automática. -->
+    <div id="guardarFoto" class="escondido"></div>
+    <!-- 30/09/2026, "upar as fotos em lote … hoje faço 1 por 1": várias de uma vez, pelo botão ou
+         soltando as fotos em cima do acervo -->
+    <div class="linha solta" id="loteAcervo" style="align-items:center;margin-top:6px">
+      <button id="btFotosLote" title="Escolha várias fotos: todas vão para o acervo deste cliente">＋ Várias fotos no acervo…</button>
+      <button id="btGerenciarFotos" title="Ver todas as fotos do acervo deste cliente e apagar as que não servem">🗑 Gerenciar fotos do cliente</button>
+      <select id="tipoLote" title="O tipo das fotos do lote">
+        <option value="retrato" selected>retrato</option><option value="equipe">equipe</option><option value="clinica">clínica</option>
+        <option value="procedimento">procedimento</option><option value="avulsa">avulsa</option><option value="paciente">paciente</option>
+      </select>
+    </div>
+    <div class="fotos" id="acervo"></div>
+    <div class="subtitulo" id="fotoEscolhida" style="margin-top:8px"></div>
+
+    <!-- Enquadramento: cada foto chega com um corte diferente, e o valor fixo do
+         modelo acertava uma e errava as outras. -->
+    <label style="margin-top:14px">Enquadramento da foto</label>
+    <div class="subtitulo">
+      <b>Arraste a foto na prévia</b> para mover e use a <b>roda do mouse</b> para o
+      zoom. Arrastar em cima de um texto continua trocando a ordem dos textos.
+    </div>
+    <div class="linha solta" style="margin-top:8px;align-items:center">
+      <span class="chip" id="enquadraResumo">100% · 50% · 20%</span>
+      <button id="btEnquadrarRosto2" title="Põe o rosto no ponto onde você costuma deixar nas capas deste cliente" style="font-size:11px;padding:7px 10px">Rosto no alvo</button>
+      <button id="btEnquadrarPadrao" style="font-size:11px;padding:7px 10px">Voltar ao padrão</button>
+    </div>
+    <!-- 30/09/2026: "um aviso quando a foto não está preenchendo o fundo inteiro — é só um aviso" -->
+    <div class="aviso atencao escondido" id="avisoFotoVazada" style="margin-top:8px"></div>
+    <!-- 30/09/2026: "um botão de alinhamento na parte de conteúdo, só tem no editor" -->
+    <label style="margin-top:12px">Alinhar</label>
+    <div class="linha solta" id="alinharAlvo" style="align-items:center"></div>
+    <div class="linha solta ed-alinhar-botoes" id="alinharBotoes" style="margin-top:6px"></div>
+    <!-- Os controles continuam aqui para quem quer número exato — e para voltar a
+         um corte que funcionou. O gesto é o caminho normal; isto é o ajuste fino. -->
+    <!-- 15/10/2026 (relato dele: "a foto vem preenchendo a tela e com um zoom travado, muito próxima"):
+         afastar a foto até ela caber inteira, e o que vai em volta -->
+    <div class="tamanho-foto" id="tamanhoFoto">
+      <span class="rot">Tamanho da foto</span>
+      <button id="btFotoInteira" title="A foto inteira no card, sem cortar (o que sobra em volta: desfocado ou a cor da marca)">Inteira</button>
+      <button id="btFotoPreencher" title="A foto cobre o card todo (corta o que sobra)">Preencher</button>
+      <span class="rot">Girar</span>
+      <button id="btGirarEsq" title="Girar a foto 90° para a esquerda (o ajuste fino é a régua em 'ajuste fino por número')">⟲ 90°</button>
+      <button id="btGirarDir" title="Girar a foto 90° para a direita">⟳ 90°</button>
+      <span class="em-volta escondido" id="emVoltaFoto"><span class="rot">em volta:</span><button data-fundo="desfocado" title="A própria foto, desfocada, preenche o que sobra">desfocada</button><button data-fundo="cor" title="A cor de fundo da marca preenche o que sobra">cor da marca</button></span>
+      <span class="dica">Roda do mouse na foto da prévia: abaixo de 100% ela afasta.</span>
+    </div>
+    <details style="margin-top:8px">
+      <summary style="font-size:11px;color:var(--suave);cursor:pointer">ajuste fino por número</summary>
+      <div class="desliza">
+        <span>zoom</span>
+        <input type="range" id="fotoZoom" min="30" max="300" step="5" value="100" />
+        <b id="fotoZoomValor">100%</b>
+      </div>
+      <div class="desliza">
+        <span>↔ lado</span>
+        <input type="range" id="fotoX" min="0" max="100" step="1" value="50" />
+        <b id="fotoXValor">50%</b>
+      </div>
+      <div class="desliza">
+        <span>↕ altura</span>
+        <input type="range" id="fotoY" min="0" max="100" step="1" value="20" />
+        <b id="fotoYValor">20%</b>
+      </div>
+      <!-- 30/09/2026: deslizar a foto quando ela não sobra para o lado (foto em pé no card 4:5) -->
+      <div class="desliza">
+        <span>⇆ deslizar</span>
+        <input type="range" id="fotoDx" min="-50" max="50" step="1" value="0" />
+        <b id="fotoDxValor">0%</b>
+      </div>
+      <div class="desliza">
+        <span>⇅ deslizar</span>
+        <input type="range" id="fotoDy" min="-50" max="50" step="1" value="0" />
+        <b id="fotoDyValor">0%</b>
+      </div>
+      <!-- 16/10/2026: girar a foto (a foto girada continua cobrindo o recorte) -->
+      <div class="desliza">
+        <span>↻ girar</span>
+        <input type="range" id="fotoGiro" min="-180" max="180" step="1" value="0" />
+        <b id="fotoGiroValor">0°</b>
+      </div>
+    </details>
+  </fieldset>
+
+  <!-- O card do autor vira configuração do cliente, não campo da peça: mudou o @,
+       mudou para todas as próximas capas dele. -->
+  <fieldset>
+    <legend>Identidade do cliente</legend>
+    <!-- 30/09/2026: logo, foto, @ e o card moram no CADASTRO do cliente ("trazer esse cadastro das
+         logos e etcs para parte do cadastro"). Aqui fica o resumo e o caminho para lá; os dois campos
+         escondidos carregam o nome e o @ para a peça. -->
+    <input type="text" id="autorNome" class="escondido" />
+    <input type="text" id="autorHandle" class="escondido" />
+    <div class="resumo-identidade">
+      <div class="mini" id="resumoLogoTopo" title="Logo horizontal"></div>
+      <div class="mini" id="resumoLogoIcone" title="Logo quadrada"></div>
+      <div class="mini redonda" id="resumoPfp" title="Foto de perfil"></div>
+    </div>
+    <div class="subtitulo" id="resumoCadastro" style="margin-top:6px"></div>
+    <button id="btEditarCadastro" style="margin-top:8px;width:100%">✎ Editar cadastro do cliente</button>
+  </fieldset>
+
+  <fieldset>
+    <legend>Envio</legend>
+    <!-- 22/10/2026, pedido dele (vídeo no PC): "a aba de acabamento é inútil! não funciona, só mais apagar ela".
+         O vidro fosco e a posição do bloco só valiam nos modelos antigos em HTML com card do autor — saem da tela
+         (ficam escondidos porque o código ainda os lê; o vidro é desligado ao abrir, ver app.js). -->
+    <div class="escondido" id="acabamentoAntigo">
+    <div class="amostras" id="amostrasAcabamento">
+      <div class="amostra ativa" id="amostraSem" data-efeitos="0">
+        <div class="quadro"><div class="card"><span class="bolinha"></span>Dr. Fulano</div></div>
+        <div class="nome">Sem acabamento</div>
+      </div>
+      <div class="amostra com" id="amostraCom" data-efeitos="1">
+        <div class="quadro"><div class="card"><span class="bolinha"></span>Dr. Fulano</div></div>
+        <div class="nome">Vidro fosco + brilho</div>
+      </div>
+    </div>
+    <input type="checkbox" id="efeitos" class="escondido" />
+    <label>Posição do bloco de texto</label>
+    <div class="linha" id="posicaoBloco">
+      <button data-pos="topo" style="font-size:11px;padding:7px 6px">Topo</button>
+      <button data-pos="meio" style="font-size:11px;padding:7px 6px">Meio</button>
+      <button data-pos="base" class="principal" style="font-size:11px;padding:7px 6px">Base</button>
+    </div>
+    </div>
+
+    <label for="data">Data de postagem</label>
+    <input type="text" id="data" placeholder="AAAA-MM-DD (vazio = hoje)" />
+  </fieldset>
+
+  <!-- 10.4: o ClickUp é só do espaço principal — nos outros espaços a caixa some e o envio vai para a pasta do espaço -->
+  <div id="envioDoEspaco" class="subtitulo escondido" style="margin-top:22px"></div>
+  <label id="linhaAvisarClickUp" style="display:flex;align-items:center;gap:8px;color:var(--texto);font-size:12px;margin-top:22px">
+    <input type="checkbox" id="avisarClickUp" checked style="width:auto" />
+    Ao enviar, avisar no ClickUp (comenta, muda o status e passa para a copy)
+  </label>
+
+  <!-- 08/10/2026: a alteração de um ou dois cards sobe só eles (substitui no Drive, o resto fica). -->
+  <div id="cardsAEnviar" class="escondido" style="margin-top:12px">
+    <div class="subtitulo" style="margin-bottom:6px">Cards a enviar</div>
+    <div class="linha solta" id="cardsAEnviarLista" style="flex-wrap:wrap"></div>
+  </div>
+
+  <div class="linha" style="margin-top:12px;margin-bottom:30px">
+    <button class="principal" id="btGerar">Gerar peça</button>
+    <button class="ok" id="btEnviar" title="Gera o que está na tela e sobe no Drive">Enviar</button>
+  </div>
+  <div class="subtitulo" id="formatoDoModelo" style="margin-bottom:24px">⌘+Enter gera.</div>
+</div>
+
+<div class="palco escondido">
+  <canvas class="topografia" aria-hidden="true"></canvas>
+  <div class="moldura">
+    <div class="vazio" id="vazio">A peça aparece aqui.<br />Preencha o texto e clique em <b>Gerar peça</b>.</div>
+    <!-- A arte viva: o mesmo HTML que vira PNG, rodando dentro da janela em
+         1080x1920 e reduzido por transform. É isso que permite ver o texto
+         mudar enquanto se digita, sem esperar o render. -->
+    <iframe id="palcoVivo" class="escondido" title="prévia da capa"></iframe>
+    <!-- Story 8.13: o "antes" (segurar \), por cima da prévia, só enquanto a tecla está apertada -->
+    <iframe id="antesPrevia" class="escondido" title="como o card abriu" tabindex="-1" aria-hidden="true"></iframe>
+    <div class="rotulo-antes escondido" id="rotuloAntes">antes · como o card abriu</div>
+    <img id="preview" class="escondido" alt="capa gerada" />
+    <div class="guia escondido" id="guia">
+      <div class="quadrado"></div>
+      <div class="etiqueta">área segura 1080 × 1080 — o que aparece na grade do perfil</div>
+    </div>
+    <div class="carregando escondido" id="carregando">gerando…</div>
+    <!-- Story 8.7: a barra rápida embaixo do texto escolhido -->
+    <div class="barra-texto escondido" id="barraTexto"><b id="barraTextoNome"></b><button data-acao="menor" title="Diminuir o texto">A−</button><button data-acao="maior" title="Aumentar o texto">A+</button><i></i><button data-acao="esquerda" title="Alinhar à esquerda">⇤</button><button data-acao="centro" title="Centralizar">↔</button><button data-acao="direita" title="Alinhar à direita">⇥</button><i></i><button data-acao="linhaMenos" title="Linhas mais juntas">≡−</button><button data-acao="linhaMais" title="Linhas mais soltas">≡+</button><button data-acao="espacoMenos" title="Letras mais juntas">a·a−</button><button data-acao="espacoMais" title="Letras mais soltas">a·a+</button><i></i><button data-acao="caixaAlta" title="CAIXA ALTA">Aa</button><button data-acao="equilibrar" title="Linhas equilibradas">≋</button><button data-acao="editar" title="Editar o texto (duplo clique no texto também)">✎</button></div>
+  <!-- Story 8.1: troca de card sem sair da prévia (⌘← ⌘→ também) -->
+    <!-- 15/10/2026: mover a camada escolhida (só neste card): a moldura que se arrasta -->
+    <div class="mover-camada escondido" id="moverCamada" title="Arraste para mover esta camada só neste card · setas: 1 px (Shift: 10) · cantos: tamanho"><span></span><i class="alca" data-canto="nw"></i><i class="alca" data-canto="ne"></i><i class="alca" data-canto="sw"></i><i class="alca" data-canto="se"></i></div>
+    <!-- 22/10/2026: vários textos/elementos de uma vez (Shift + clique na prévia), alinhados em bloco -->
+    <div class="grupo-sel escondido" id="grupoSel" title="Arraste para mover o grupo · cantos: tamanho do grupo · setas: 1 px (Shift: 10) · Esc: desfaz a seleção"><div class="barra-grupo" id="barraGrupo"></div><i class="alca" data-canto="nw"></i><i class="alca" data-canto="ne"></i><i class="alca" data-canto="sw"></i><i class="alca" data-canto="se"></i></div>
+    <!-- Story 8.14: as notas do revisor presas ao card (só na tela) -->
+    <div class="notas-card" id="notasCard"></div>
+    <!-- Story 8.12: guias de composição (terços), só na tela -->
+    <div class="tercos escondido" id="tercos"><i style="left:33.333%"></i><i style="left:66.666%"></i><b style="top:33.333%"></b><b style="top:66.666%"></b></div>
+    <div class="nav-cards escondido" id="navCards"><button id="navAntes" title="Card anterior (⌘←)">◀</button><span id="navTexto"></span><button id="navDepois" title="Próximo card (⌘→)">▶</button></div>
+  </div>
+  <!-- Story 8.1: a miniatura de verdade de cada card; arraste para mudar a ordem -->
+  <div class="faixa-cards escondido" id="faixaCards"></div>
+  <!-- Story 8.2: o que está errado em cada card, com o conserto rápido junto -->
+  <div class="relatorio-cards escondido" id="relatorioCards"></div>
+  <div class="barra-sincronia escondido" id="barraSincronia">Sincronia ligada: o que mudar neste card vai para todos os cards (só o que mudou, nunca o texto). <a href="#" id="desligarSincronia">Desligar</a></div>
+  <!-- Story 8.3: o carrossel inteiro de uma vez -->
+  <div class="todos-cards escondido" id="todosCards"><div class="topo"><b>Todos os cards</b><span>clique num card para abrir · Esc fecha</span><button class="fechar">Fechar</button></div><div class="grade"></div></div>
+  <div class="barra-palco">
+    <label class="chip" style="cursor:pointer">
+      <input type="checkbox" id="verGuia" checked style="width:auto;margin-right:6px" />
+      área segura
+    </label>
+    <span class="chip" id="estadoVivo">edição ao vivo</span>
+    <span class="chip escondido" id="chipAjuste"></span>
+    <button id="btBaixar" disabled>Baixar capa</button>
+    <button id="btPasta" disabled>Mostrar no Finder</button>
+  </div>
+  <!-- Story 8.10: conferir, ver limpo, revisão e PDF — numa fileira compacta própria -->
+  <div class="barra-palco ferramentas-palco" id="ferramentasPalco">
+    <button id="btTodosCards" class="escondido" title="O carrossel inteiro de uma vez">▦ Todos</button>
+    <button id="btConferir" title="Confere texto, fotos, fontes e cores antes de enviar (o Enviar também confere)">✓ Conferir</button>
+    <button id="btVerLimpo" title="Ver a peça como vai sair, sem guias nem marcações (W)">Ver limpo</button>
+    <button id="btRevisao" title="Revisão em tela cheia (F)">⛶ Revisão</button>
+    <button id="btPdf" title="Gera e junta todos os cards num PDF para aprovação">PDF p/ aprovar</button>
+    <button id="btTercos" title="Guias de terços sobre a arte — só na tela">⊞ Terços</button>
+    <button id="btNota" title="Clique e depois clique no card: uma nota presa àquele ponto (N) — só na tela, nunca no PNG">📌 Nota</button>
+    <button id="btComandos" title="Buscar um comando (⌘K) · todos os atalhos (⌘/)">⌘K</button>
+  </div>
+  <div class="barra-palco" id="selos"></div>
+  <div class="aviso escondido" id="recado"></div>
+</div>
+
+<!-- Story 8.10: a conferência antes de enviar, a revisão em tela cheia e o progresso -->
+<div class="folha escondido" id="folhaConferencia"><div class="caixa conferencia">
+  <h3 class="titulo">Conferência</h3>
+  <div class="itens-conf"></div>
+  <div class="acoes"><button data-r="fechar" class="principal">Voltar e corrigir</button><button data-r="enviar" class="escondido">Enviar assim mesmo</button></div>
+</div></div>
+<div class="folha escondido" id="folhaDuelo"><div class="caixa duelo">
+  <h3>Qual foto fica melhor neste card?</h3>
+  <div class="subtitulo">As duas já no molde, com o corte pelo rosto. ← → trocam a candidata · "Esta é melhor" a promove.</div>
+  <div class="lados"><div class="lado" data-lado="escolhida"><div class="rot">Escolhida</div><div class="tela"><iframe tabindex="-1" aria-hidden="true"></iframe></div><div class="nome"></div></div>
+  <div class="lado" data-lado="candidata"><div class="rot">Candidata <span class="n"></span></div><div class="tela"><iframe tabindex="-1" aria-hidden="true"></iframe></div><div class="nome"></div><button data-r="promover">Esta é melhor</button></div></div>
+  <div class="acoes"><button data-r="fechar">Fechar</button><button data-r="usar" class="principal">Usar a escolhida neste card</button></div>
+</div></div>
+<div class="revisao escondido" id="revisao">
+  <div class="rot"></div>
+  <div class="meio"><div class="referencia escondido" id="referencia"><select id="refEscolha" title="Qual peça anterior do cliente"></select><img id="refImagem" alt="peça anterior do cliente" /></div><button data-r="antes" title="Card anterior (←)">◀</button><div class="tela"><iframe tabindex="-1" aria-hidden="true"></iframe></div><button data-r="depois" title="Próximo card (→)">▶</button></div>
+  <div class="botoes"><button data-r="referencia" title="Pôr ao lado uma peça anterior do cliente (R)">Referência ao lado</button><button data-r="fechar" class="fechar">Fechar (Esc)</button></div>
+</div>
+<!-- A revisão do lote, peça a peça (Story 9.3b): render/revisao-lote.js desenha o miolo -->
+<div class="revisao-lote escondido" id="revisaoLote" role="dialog" aria-label="Revisão do lote">
+  <header class="rl-topo">
+    <button id="rlVoltar" title="Volta ao painel (Esc)">← Painel</button>
+    <div class="rl-quem"><b id="rlTitulo"></b><small id="rlSub"></small></div>
+    <span class="chip" id="rlPosicao"></span>
+    <span class="chip" id="rlContador"></span>
+    <button id="rlEnvio" title="O envio das aprovadas (Story 9.4b)">Enviar</button>
+  </header>
+  <div class="rl-corpo">
+    <main class="rl-palco">
+      <div class="aviso atencao rl-travado escondido" id="rlTravado"></div>
+      <!-- o envio das aprovadas (9.4b): o progresso e o Cancelar; no fim, a frase e o caminho do relatório -->
+      <div class="rl-envio escondido" id="rlEnvioLinha"></div>
+      <div class="rl-faixa" id="rlFaixa"></div>
+      <div class="rl-precisa escondido" id="rlPrecisa"></div>
+    </main>
+    <aside class="rl-lateral" id="rlLateral"></aside>
+  </div>
+</div>
+<!-- F na revisão do lote: o mesmo visual da revisão em tela cheia do estúdio (8.10), com o PNG -->
+<div class="revisao escondido" id="revisaoLoteCheia">
+  <div class="rot"></div>
+  <div class="meio"><button data-r="antes" title="Card anterior (←)">◀</button><div class="tela"></div><button data-r="depois" title="Próximo card (→)">▶</button></div>
+  <div class="botoes"><button data-r="fechar" class="fechar">Fechar (Esc)</button></div>
+</div>
+<div class="atividade escondido" id="atividade"><i></i><span></span></div>
+<!-- Story 8.14: busca de comandos (⌘K) e a lista de atalhos (⌘/) -->
+<div class="folha escondido" id="folhaComandos"><div class="caixa comandos">
+  <input id="buscaComando" placeholder="O que você quer fazer? (ex.: card 4, conferir, terços, pdf)" autocomplete="off" />
+  <div id="listaComandos" class="lista-comandos"></div>
+  <div class="dica">↑ ↓ escolhem · Enter faz · Esc fecha · ⌘/ mostra todos os atalhos</div>
+</div></div>
+
+<!-- Story 8.5 (14/10/2026): a coluna da direita do mockup do @ux — as camadas do card, o modo de
+     mesclagem e os efeitos da camada escolhida. -->
+<aside class="lateral escondido" id="lateral">
+  <!-- mockup V2: abas na coluna da direita -->
+  <div class="abas-lat" id="abasLat"><button data-aba="camadas" class="on">Camadas</button><button data-aba="historico">Histórico</button><button data-aba="notas">Notas</button><button data-aba="marca">Marca</button></div>
+  <div class="lat-topo" data-aba="camadas"><b id="legendaCamadas">Camadas</b><button id="btCamadasPadrao" title="Desfaz esconder, opacidade, ordem, modo e efeitos deste card">Voltar ao modelo</button></div>
+  <div class="subtitulo" data-aba="camadas">A de cima fica na frente · arraste para mudar a ordem · ⌥ clique no olho mostra só aquela</div>
+  <button id="btMaisDegrade" data-aba="camadas" title="Um degradê por cima da foto e por baixo do texto, só neste card — para o texto ler bem">+ Degradê sobre a foto</button>
+  <!-- 16/10/2026: copiar uma camada de um card e colar em outro (só no card; o modelo não muda) -->
+  <div class="copiar-camada" id="copiarCamada" data-aba="camadas">
+    <button id="btCopiarCamada" title="Copia a camada escolhida (com posição, opacidade, mesclagem e efeitos) — ⌘⇧C">Copiar camada</button>
+    <button id="btColarCamada" title="Cola a camada copiada neste card — ⌘⇧V" disabled>Colar neste card</button>
+    <button id="btColarTodos" title="Cola a camada copiada em todos os outros cards" disabled>Colar em todos</button>
+    <span class="subtitulo" id="copiadaInfo"></span>
+  </div>
+  <div id="camadaSel" class="camada-sel escondido" data-aba="camadas">
+    <div class="mescla">
+      <button id="btModo" class="modo" title="Modo de mesclagem — passe o mouse na lista para ver no card">Normal ▾</button>
+      <input id="opSel" type="text" inputmode="decimal" data-num data-passo="5" data-min="0" data-max="100" title="Opacidade (%) — vazio volta à do modelo" /><span class="pct">%</span>
+    </div>
+    <div id="listaModos" class="lista-modos escondido"></div>
+ <div class="cor-da-camada linha-cor escondido" id="corDaCamada"></div>
+    <!-- 16/10/2026 ("não vi onde rotaciona a foto"): a foto escolhida na lista gira e muda de tamanho aqui -->
+    <div class="foto-da-camada escondido" id="fotoDaCamada">
+      <span>Foto</span>
+      <button data-f="esq" title="Girar a foto 90° para a esquerda">⟲ 90°</button>
+      <button data-f="dir" title="Girar a foto 90° para a direita">⟳ 90°</button>
+      <button data-f="zero" title="Sem giro">0°</button>
+      <button data-f="inteira" title="A foto inteira no card, sem cortar">Inteira</button>
+      <button data-f="preencher" title="A foto cobre o recorte todo">Preencher</button>
+      <small id="giroDaCamada"></small>
+      <button data-f="gerenciar" title="Ver e apagar fotos do acervo do cliente">🗑 Fotos do acervo</button>
+    </div>
+    <!-- 22/10/2026: o tamanho da camada só neste card (a logo maior/menor) -->
+    <div class="tamanho-camada escondido" id="tamanhoCamada" title="Tamanho desta camada só neste card (os cantos da moldura na prévia também mudam)">
+      <span>Tamanho</span>
+      <button data-t="-10" title="10% menor">−</button>
+      <input type="number" id="tamanhoCamadaValor" min="5" max="800" step="1" />
+      <span>%</span>
+      <button data-t="10" title="10% maior">+</button>
+      <button data-t="100" title="O tamanho do modelo">100%</button>
+    </div>
+    <!-- 22/10/2026: qual das logos do cadastro esta camada usa (só neste card) -->
+    <div class="tamanho-camada escondido" id="qualLogo" title="Qual logo do cadastro do cliente esta camada usa (só neste card)">
+      <span>Logo</span>
+      <button data-logo="topo">Principal</button>
+      <button data-logo="icone">Ícone / quadrada</button>
+    </div>
+    <div class="alinhar-camada" id="alinharCamada" title="Alinhar à arte (área segura). Com Shift + clique na lista, escolha várias: elas se alinham entre si."></div>
+    <button id="btTirarColada" class="escondido" title="Tira esta camada colada (só deste card)">✕ Tirar do card</button>
+    <div class="dica">Teclas 1–0 = opacidade (4 e 5 rápido = 45%) · ⇧+ / ⇧− trocam o modo · Shift + clique na lista escolhe várias para alinhar</div>
+  </div>
+  <div id="listaCamadas" class="lista-camadas" data-aba="camadas"></div>
+  <div class="vazio-camadas subtitulo escondido" id="vazioCamadas" data-aba="camadas">As camadas aparecem quando a prévia carrega.</div>
+  <div id="efeitosSel" class="efeitos escondido" data-aba="camadas"></div>
+  <!-- Story 8.14: notas do revisor deste card -->
+  <div class="notas-lat" id="notasLat" data-aba="notas">
+    <div class="lat-topo"><b id="tituloNotas">Notas</b><span><button id="btCopiarNotas" title="Copiar as notas de todos os cards, para colar no ClickUp ou no WhatsApp">Copiar</button></span></div>
+    <div id="listaNotas" class="lista-notas"></div>
+    <div class="dica">📌 Nota (N) e clique no card para prender uma nota ali. Nunca sai no PNG.</div>
+  </div>
+  <!-- Story 8.13: histórico com nome, refazer e versões -->
+  <div class="historico-lat" data-aba="historico">
+    <div class="lat-topo"><b>Histórico</b><span><button id="btDesfazerLat" title="Desfazer (⌘Z)">↶</button><button id="btRefazer" title="Refazer (⇧⌘Z)">↷</button></span></div>
+    <div id="listaHistorico" class="lista-historico"></div>
+    <div class="dica">Clique num passo para voltar a ele · segure \ para ver o card como abriu</div>
+    <div class="lat-topo"><b>Versões</b></div>
+    <div class="nova-versao"><input id="nomeVersao" placeholder="ex.: Aprovada pela Dra." /><button id="btGuardarVersao" title="Guardar esta versão (⇧⌘S)">+ Guardar</button></div>
+    <div id="listaVersoes" class="lista-versoes"></div>
+  </div>
+  <!-- mockup V2: a marca do cliente -->
+  <div class="marca-lat" id="marcaLat" data-aba="marca">
+    <div class="lat-topo"><b id="tituloMarca">Marca do cliente</b></div>
+    <div class="rot-sec">Cores (com os tons 100 · 60 · 25%)</div>
+    <div id="paletaMarca" class="paleta-marca"></div>
+    <div class="dica">"!" = cor usada neste card que não é da paleta da marca. Clique numa cor para copiar o código.</div>
+    <div class="rot-sec">Fontes</div>
+    <div id="fontesDaMarcaLat" class="fontes-lat"></div>
+    <div class="rot-sec">Estilos de texto e receitas</div>
+    <div id="estilosDaMarcaLat" class="dica"></div>
+  </div>
+</aside>
+
+<!-- a busca e o filtro de status das demandas (30/09/2026): a mesma regra no painel e no estúdio -->
+<script src="../../core/filtro-demandas.js"></script>
+<script src="../../core/lote-painel.js"></script>
+<!-- a conferência sem DOM (9.3a) e a fila da revisão (9.3b): a mesma regra do núcleo, por <script> -->
+<script src="../../core/conferencia.js"></script>
+<script src="../../core/lote-revisao-painel.js"></script>
+<!-- o envio das aprovadas (9.4b): as frases e as contas, as mesmas do aviso do sistema e da CLI -->
+<script src="../../core/lote-envio-painel.js"></script>
+<script src="../../core/sorteio-fotos.js"></script>
+<script src="app.js"></script>
+<!-- depois do app: o painel chama iniciarEstudio() -->
+<script src="painel.js"></script>
+<!-- depois do painel: a revisão usa o painel (demandaDaLista, abrirEstudio) e o estúdio (gerar, conferirPeca) -->
+<script src="revisao-lote.js"></script>
+<!-- depois da revisão: o envio usa o painel (receberLote, nomeNoLote) e a revisão (abrir, copy) -->
+<script src="envio-lote.js"></script>
+<script src="editor.js"></script>
+<!-- O relevo do app de design, na faixa do painel e atrás da arte (23/09/2026). -->
+<script src="topo.js"></script>
+<script src="relevo.js"></script>
+</body>
+</html>

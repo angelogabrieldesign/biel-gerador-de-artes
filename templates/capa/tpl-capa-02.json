@@ -1,0 +1,58 @@
+{
+  "codigo": "tpl-capa-02",
+  "versao": 1,
+  "nome": "Modelo 01 — frase com destaque em faixa",
+  "tipo": "capa",
+  "subtipo": "resultado",
+  "largura": 1080,
+  "altura": 1920,
+  "amarracao": "universal",
+  "slots": [
+    {
+      "slot": "headline",
+      "tipo": "texto",
+      "obrigatorio": true,
+      "max_caracteres": 34,
+      "descricao": "primeira linha, em cima da faixa"
+    },
+    {
+      "slot": "destaque",
+      "tipo": "texto",
+      "obrigatorio": true,
+      "max_caracteres": 24,
+      "descricao": "a frase da faixa, UMA linha; *palavra* fica em itálico",
+      "uma_linha": true
+    },
+    {
+      "slot": "apoio",
+      "tipo": "texto",
+      "obrigatorio": false,
+      "max_caracteres": 60,
+      "descricao": "linha extra; escolha em cima ou embaixo do destaque"
+    },
+    {
+      "slot": "autor_nome",
+      "tipo": "texto",
+      "obrigatorio": false,
+      "max_caracteres": 26
+    },
+    {
+      "slot": "autor_handle",
+      "tipo": "texto",
+      "obrigatorio": false,
+      "max_caracteres": 24
+    },
+    {
+      "slot": "foto",
+      "tipo": "imagem",
+      "obrigatorio": false,
+      "descricao": "ocupa a capa inteira"
+    },
+    {
+      "slot": "logo",
+      "tipo": "logo",
+      "obrigatorio": false,
+      "descricao": "assinatura do cliente, no topo"
+    }
+  ]
+}

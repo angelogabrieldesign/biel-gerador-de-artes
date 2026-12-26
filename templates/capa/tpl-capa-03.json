@@ -1,0 +1,17 @@
+{
+  "codigo": "tpl-capa-03",
+  "versao": 1,
+  "nome": "Modelo 02 — faixa larga com a frase",
+  "tipo": "capa",
+  "subtipo": "pergunta",
+  "largura": 1080,
+  "altura": 1920,
+  "amarracao": "universal",
+  "slots": [
+    { "slot": "headline", "tipo": "texto", "obrigatorio": true, "max_caracteres": 40, "descricao": "a frase da faixa; Enter quebra a linha" },
+    { "slot": "apoio", "tipo": "texto", "obrigatorio": false, "max_caracteres": 46, "descricao": "linha extra, dentro da faixa" },
+    { "slot": "autor_nome", "tipo": "texto", "obrigatorio": false, "max_caracteres": 28 },
+    { "slot": "autor_handle", "tipo": "texto", "obrigatorio": false, "max_caracteres": 26 },
+    { "slot": "foto", "tipo": "imagem", "obrigatorio": false, "descricao": "ocupa a capa inteira" }
+  ]
+}

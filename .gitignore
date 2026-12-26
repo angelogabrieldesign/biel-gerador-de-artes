@@ -1,0 +1,56 @@
+# ══════════════════════════════════════════════════════════════
+#  DADOS DE CLIENTE — NUNCA VERSIONAR
+#  Histórico de git não se apaga: um arquivo commitado por engano
+#  continua recuperável por `git reflog` depois de removido.
+#  Aqui entram logos, fotos e a identidade de cada cliente.
+# ══════════════════════════════════════════════════════════════
+
+/dados/
+/backups/
+*.db
+*.db-journal
+*.csv
+.env
+
+# Artes geradas: saída de produção, não código
+/saida/
+
+# Fontes licenciadas: arquivo de fonte não se distribui em repo
+/fontes/
+*.ttf
+*.otf
+*.woff
+*.woff2
+# Exceção: a Montserrat da TELA do app (OFL, livre para distribuir) — não é fonte de cliente.
+!src/ui/render/fontes/montserrat-*.woff2
+# as duas fontes dos testes (Figtree e Kanit, OFL; licença em test/fixtures/OFL.txt)
+!test/fixtures/fonte-figtree-700.ttf
+!test/fixtures/fonte-kanit-thin.ttf
+
+node_modules
+.DS_Store
+
+# Modelos apagados pela tela (25/09/2026): voltam com "restaurar"; não são código.
+/templates/_lixeira/
+
+# Cliente OAuth do Google que o empacotador do Windows põe no pacote (26/09/2026): nunca no git.
+/google-cliente.json
+
+# segredos nunca no git
+.dev.vars
+*.pem
+credentials*.json
+token*.json
+client_secret*.json
+
+# a biblioteca de remover fundo é AGPL-3.0: quem quiser gera localmente (npm run vendor:remover-fundo)
+src/ui/render/vendor/remover-fundo.js
+# dados que alguém crie aqui por engano
+/dados/
+/saida/
+/brands/
+*.db
+*.db-wal
+*.db-shm
+sincronia.json
+google-cliente.json

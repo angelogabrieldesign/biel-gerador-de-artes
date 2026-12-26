@@ -1,0 +1,193 @@
+<!--
+  tpl-carrossel-01 — quadro de carrossel 1080×1350 (feed 4:5).
+
+  Medidas do layout (lidas pela API do Figma, não estimadas no olho):
+
+    foto                     cobre o quadro inteiro
+    bloco do texto           ancorado em y≈860–935, altura 198–234, largura acompanha o texto
+    texto do bloco           Nokora 700 48px lh 63 ls -0.48, centralizado, branco
+    bloco 2 (opcional)       648×64 logo abaixo, fundo claro e texto na cor da marca
+    rodapé                   y 1221, altura 87: logo 67×87 em x83, assinatura 17px em x303,
+                             seta 90×44 encostada na direita (margem 84)
+
+  Pedido dele em 17/09/2026: **totalmente personalizado**. Então NADA de cor fixa aqui —
+  a cor do bloco, a do texto e a do bloco 2 são escolhas do modelo (`--bloco-fundo` e
+  companhia), e cada uma cai numa CADEIA de tokens do cliente. Quem escolhe é a tela; quem
+  fornece o valor é a identidade do cliente no banco. O rodapé também: logo, assinatura e
+  seta mudam de cliente para cliente.
+
+  O quadro é UM. O carrossel é a sequência deles — a numeração e a continuidade da legenda
+  são regra de composição (ver referencias/open-design/skills/social-carousel.SKILL.md).
+-->
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body { width: var(--largura); height: var(--altura); overflow: hidden; }
+
+  body {
+    position: relative;
+    background: var(--carrossel_fundo, var(--background_primary, #151515));
+    font-family: var(--body-font), sans-serif;
+    color: var(--text_primary, #fff);
+  }
+
+  /* A foto é opcional: no carrossel da Árvore o card 2 é fundo chapado, e é assim que o
+     texto longo respira no meio da sequência. */
+  .foto {
+    position: absolute; inset: 0;
+    background-image: var(--foto-url);
+    background-size: cover;
+    background-position: var(--foto-x, 50%) var(--foto-y, 30%);
+    transform: scale(var(--foto-zoom, 1));
+    transform-origin: var(--foto-x, 50%) var(--foto-y, 30%);
+  }
+  body.sem-foto .foto { display: none; }
+
+  /* Escurecimento opcional: sobre foto clara o rodapé branco some sem ele. */
+  .veu {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 620px;
+    background: linear-gradient(to bottom, transparent, color-mix(in srgb, #000 55%, transparent)); /* identidade-ok: véu preto sobre a foto, para o texto ler — neutro, não é cor da marca */
+  }
+  body.sem-veu .veu, body.sem-foto .veu { display: none; }
+
+  /* ---------------------------------------------------------------- bloco do texto */
+  .pilha {
+    /* Ancorado pela BASE, 61px acima do rodapé: o texto de 2, 3 ou 4 linhas cresce para
+       cima e nunca encosta na assinatura. No Figma o bloco muda de altura a cada card
+       (198, 231, 234) e o rodapé fica parado — é esse comportamento. */
+    position: absolute; left: 34px; right: 34px; bottom: 190px;
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .tex:has([data-slot]:empty) { display: none; }
+
+  .bloco {
+    /* A largura acompanha o texto, como no Figma (690, 837, 1012 nos três cards), com teto
+       no espaço útil. Padding lido do frame: 48 nas laterais, 36 em cima e embaixo. */
+    width: max-content; max-width: 1012px;
+    padding: 36px 48px;
+    background: var(--bloco-fundo, var(--accent, var(--destaque_caixa, #553735)));
+    text-align: center;
+  }
+  .bloco .texto {
+    font-family: var(--headline-font), sans-serif;
+    font-weight: 700;
+    font-size: var(--corpo-texto, 48px);
+    line-height: 1.31;
+    letter-spacing: -0.01em;
+    color: var(--bloco-texto, var(--text_primary, #fff));
+  }
+  .bloco .texto em { font-style: normal; font-weight: 700; color: var(--bloco-realce, inherit); }
+
+  /* O segundo bloco é a virada da frase: fundo claro, texto na cor da marca. No card 1 ele
+     carrega o "não resolvem a mesma coisa"; no último, o convite a salvar o post. */
+  .bloco.apoio {
+    background: var(--bloco2-fundo, var(--background_secondary, #fff));
+    padding: 22px 40px;
+  }
+  .bloco.apoio .texto {
+    font-weight: 400;
+    font-size: var(--corpo-apoio, 37px);
+    line-height: 1.25;
+    color: var(--bloco2-texto, var(--accent, #553735));
+  }
+  .bloco.apoio .texto b { font-weight: 700; }
+
+  body.texto-caixa-alta .bloco .texto { text-transform: uppercase; }
+
+  /* --------------------------------------------------------------------- rodapé
+     Logo e seta são peças SOLTAS (25/09/2026). Antes eram um bloco só, preso em y 1221, e ele
+     reclamou: "para conseguirmos colocar a logo onde eu quiser" e "tenho que ter a liberdade
+     de colocar essa seta ou remover ela". Cada uma tem o seu data-elemento: o estúdio arrasta,
+     o editor de modelo move, o layout desliga. As medidas abaixo são as do rodapé antigo —
+     sem ninguém mexer, o PNG sai igual pixel a pixel (conferido na troca). */
+  .marca {
+    position: absolute; left: 83px; top: 1221px; height: 87px;
+    /* 913 do rodapé antigo menos a seta (90) e o vão dela (20): a assinatura quebra no mesmo
+       ponto de antes. Sem assinatura, a caixa fica do tamanho da logo — é ela que se arrasta. */
+    max-width: 803px;
+    display: flex; align-items: center; gap: 20px;
+  }
+  /* Sem a seta (último quadro, ou desligada), a assinatura ocupa o lugar dela — como no rodapé
+     antigo, em que ela era o flex:1 da linha. */
+  body.sem-seta .marca { max-width: 913px; }
+  body.sem-rodape .marca, body.sem-rodape .seta { display: none; }
+  .marca .logo { height: 100%; flex: none; }
+  .marca .logo img { height: 100%; width: auto; display: block; }
+  body.sem-logo .marca .logo { display: none; }
+
+  .marca .assinatura {
+    flex: 1;
+    font-size: var(--corpo-assinatura, 17px);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--rodape-texto, var(--text_primary, #fff));
+    opacity: .95;
+    padding-left: 20px;
+  }
+  .marca .assinatura:empty { display: none; }
+
+  /* A seta diz "arrasta". No ÚLTIMO quadro ela sai — não há para onde arrastar.
+     1242.5 = o centro do rodapé antigo (1221 + (87 − 44) / 2). */
+  .seta {
+    position: absolute; right: 84px; top: 1242.5px;
+    width: 90px; height: 44px;
+    border: 2px solid var(--rodape-texto, var(--text_primary, #fff));
+    border-radius: 999px;
+    display: grid; place-items: center;
+  }
+  .seta svg { width: 32px; height: 24px; display: block; }
+  body.sem-seta .seta { display: none; }
+
+  /* ------------------------------------------------------ barra de progresso (Story 1.8)
+     Escolha do modelo, DESLIGADA por padrão (a identidade de cada cliente continua mandando).
+     Veio da skill instagram-carousel avaliada em 24/09/2026: N segmentos no pé do quadro,
+     cheios até o atual, e o contador "i/N". É só CSS: o render passa --quadro-atual e
+     --quadro-total; a cor é a da seta e do texto do rodapé (a de destaque do cliente pode ser
+     escura — no Dr. Exemplo Cinco o cheio saía MAIS escuro que o vazio); a máscara recorta os segmentos e o preenchimento para exatamente no vão
+     depois do segmento atual (a conta está no commit da story). */
+  .progresso {
+    display: none; position: absolute; left: 83px; right: 84px; bottom: 16px; height: 16px;
+    align-items: center; gap: 14px;
+  }
+  body.com-progresso .progresso { display: flex; }
+  .progresso .trilho {
+    flex: 1; height: 5px; border-radius: 3px;
+    background: linear-gradient(to right,
+      var(--progresso-cor, var(--rodape-texto, var(--text_primary, #fff))) calc(var(--quadro-atual, 1) / var(--quadro-total, 1) * 100%),
+      rgba(255, 255, 255, .28) 0);
+    -webkit-mask: repeating-linear-gradient(to right,
+      #000 0 calc((100% - (var(--quadro-total, 1) - 1) * 6px) / var(--quadro-total, 1)), /* identidade-ok: máscara — a cor não aparece, só o desenho */
+      transparent 0 calc((100% - (var(--quadro-total, 1) - 1) * 6px) / var(--quadro-total, 1) + 6px));
+  }
+  .progresso .conta {
+    flex: none; font-size: 15px; letter-spacing: .04em; opacity: .7;
+    color: var(--rodape-texto, var(--text_primary, #fff));
+    counter-reset: atual var(--quadro-atual, 1) total var(--quadro-total, 1);
+  }
+  .progresso .conta::after { content: counter(atual) "/" counter(total); }
+</style>
+
+<div class="foto"></div>
+<div class="veu"></div>
+
+<div class="pilha" id="pilha" data-elemento="texto">
+  <div class="tex" data-item="texto" data-arrastavel>
+    <div class="bloco"><div class="texto" data-slot="texto">o texto do quadro</div></div>
+  </div>
+  <div class="tex" data-item="apoio" data-arrastavel>
+    <div class="bloco apoio"><div class="texto" data-slot="apoio"></div></div>
+  </div>
+</div>
+
+<div class="progresso" aria-hidden="true" data-elemento="progresso"><div class="trilho"></div><div class="conta"></div></div>
+
+<div class="marca" data-elemento="logo">
+  <div class="logo"><img src="var(--logo-url)" alt="" data-slot-img="logo" /></div>
+  <div class="assinatura" data-slot="assinatura"></div>
+</div>
+
+<div class="seta" aria-hidden="true" data-elemento="seta">
+  <svg viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 12h27M20 3l9 9-9 9" />
+  </svg>
+</div>

@@ -1,0 +1,185 @@
+<!--
+  tpl-card-01 — card de feed 1080×1350 (4:5), o formato padrão do Instagram dele.
+
+  Primeiro modelo fora do 1080×1920. O tamanho vem do catálogo (`largura`/`altura` no
+  .json), então o render já sabia fazer isso — faltava o modelo.
+
+  A composição segue as regras de peça estática que vieram do OpenDesign
+  (`referencias/open-design/skills/image-poster.SKILL.md` e `magazine-poster.SKILL.md`),
+  traduzidas para a arquitetura daqui:
+
+    - uma hierarquia só: manchete manda, apoio serve, marca não briga com o assunto;
+    - a marca fica no topo, pequena, do lado oposto ao selo — presença sem disputa;
+    - respiro maior embaixo que em cima, para o texto não parecer escorregando;
+    - nada de essencial fora do QUADRADO CENTRAL (1080x1080): no perfil o Instagram corta
+      o 4:5 e mostra só o meio — sobra 135px em cima e 135px embaixo que podem sumir;
+    - o selo é um chip curto (ex.: "RINOPLASTIA"), em caixa alta e com tracking,
+      que é o que dá o tom editorial sem precisar de mais um elemento gráfico.
+
+  Como sempre: nenhum valor de marca aqui dentro, só var(--token), e cada cor com
+  CADEIA de substitutos, para o modelo servir cliente que não tem aquele token exato.
+-->
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body { width: var(--largura); height: var(--altura); overflow: hidden; }
+
+  body {
+    position: relative;
+    background: var(--background_primary, var(--veu_fim, #101010));
+    font-family: var(--body-font), sans-serif;
+    color: var(--text_primary, #fff);
+  }
+
+  /* A foto é opcional no card: sem ela, fica o fundo da marca (é o caso do card
+     de frase, que é a maior parte do feed). O enquadramento vem de variável, como
+     na capa — foto de estúdio e print de celular chegam com cortes diferentes. */
+  .foto {
+    position: absolute; inset: 0;
+    background-image: var(--foto-url);
+    background-size: cover;
+    background-position: var(--foto-x, 50%) var(--foto-y, 25%);
+    transform: scale(var(--foto-zoom, 1));
+    transform-origin: var(--foto-x, 50%) var(--foto-y, 25%);
+  }
+  /* Véu só faz sentido sobre foto; sobre cor chapada ele escurece o fundo da marca. */
+  .veu {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 780px;
+    background: linear-gradient(
+      to bottom,
+      transparent 0%,
+      color-mix(in srgb, #000 42%, transparent) 45%, /* identidade-ok: véu preto sobre a foto, para o texto ler — neutro, não é cor da marca */
+      color-mix(in srgb, #000 70%, transparent) 100% /* identidade-ok: véu preto sobre a foto, para o texto ler — neutro, não é cor da marca */
+    );
+  }
+  body.sem-foto .foto, body.sem-foto .veu { display: none; }
+
+  /* ---------------------------------------------------------------- topo: marca */
+  /* 135px é a faixa que o corte do perfil come em cima; 150 deixa a marca logo abaixo dela. */
+  .topo {
+    position: absolute; top: 150px; left: 72px; right: 72px;
+    display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  }
+  .topo .logo { height: 64px; }
+  .topo .logo img { height: 100%; width: auto; display: block; }
+  body.sem-logo .topo .logo { display: none; }
+
+  .selo {
+    font-family: var(--body-font), sans-serif;
+    font-size: var(--corpo-selo, 24px);
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text_primary, #fff);
+    border: 2px solid color-mix(in srgb, var(--text_primary, #fff) 45%, transparent);
+    padding: 10px 18px;
+    white-space: nowrap;
+  }
+  /* Chip vazio não deixa moldura solta na arte. */
+  .selo:empty { display: none; }
+
+  /* ------------------------------------------------------------ pilha de texto */
+  .pilha {
+    /* Só `top`: quem manda na altura é a âncora (data-ancora), que o render acerta com a
+       peça montada. Com top e bottom juntos o elemento esticava e a conta saía errada. */
+    position: absolute; left: 72px; right: 72px; top: 860px;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 18px;
+  }
+  .tex { width: 100%; text-align: left; }
+  .tex:has([data-slot]:empty) { display: none; }
+
+  .item-headline { order: var(--ordem-headline, 1); }
+  .item-destaque { order: var(--ordem-destaque, 2); }
+  .item-apoio    { order: var(--ordem-apoio, 3); }
+
+  .headline {
+    font-family: var(--headline-font), sans-serif;
+    font-weight: 400;
+    font-size: var(--corpo-headline, 62px);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: var(--text_primary, #fff);
+    text-shadow: var(--glow_headline);
+  }
+
+  /* O destaque é a linha que carrega o assunto: fonte de display, corpo grande e
+     UMA linha. `data-ajustar` manda o render encolher até caber na largura útil
+     (1080 − 72 − 72 = 936), em vez de deixar a frase transbordar. */
+  .item-destaque { position: relative; }
+  .faixa {
+    position: absolute; top: 14%; left: 0;
+    width: var(--largura-faixa, 936px); height: 72%;
+    background: var(--destaque_caixa, var(--faixa_cheia, var(--accent, #555)));
+  }
+  body.faixa-nenhuma .faixa { display: none; }
+  .destaque {
+    position: relative;
+    width: max-content;
+    font-family: var(--destaque-font), serif;
+    font-weight: 400;
+    font-size: var(--corpo-destaque, 124px);
+    line-height: 0.92;
+    letter-spacing: -0.045em;
+    word-spacing: 0.045em;
+    color: var(--text_primary, #fff);
+    white-space: nowrap;
+    text-shadow: var(--glow_destaque);
+  }
+  .destaque em { font-style: italic; }
+  /* Sem altura fixa no item: o destaque é position:relative e já dá a altura dele. A
+     altura fixa (herdada da capa, onde o destaque é absoluto) fazia a pilha medir menos
+     do que ocupava, e o texto descia por cima do rodapé. */
+
+  .apoio {
+    font-family: var(--body-font), sans-serif;
+    font-size: var(--corpo-apoio, 34px);
+    line-height: 1.45;
+    color: var(--text_primary, #fff);
+    opacity: .88;
+    max-width: 820px;
+  }
+
+  body.caixa-alta .headline, body.caixa-alta .destaque { text-transform: uppercase; }
+
+  /* ------------------------------------------------------------------- rodapé */
+  /* Rodapé a 175 do fim: o quadrado central termina a 135 do fim, e o @ fica acima dele. */
+  .rodape {
+    position: absolute; left: 72px; right: 72px; bottom: 175px;
+    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    font-size: var(--corpo-handle, 28px);
+    color: var(--text_primary, #fff);
+    opacity: .85;
+  }
+  .rodape .handle:empty { display: none; }
+  /* A linha fina puxa o olho de volta para a marca sem virar mais um elemento. */
+  .rodape .traco {
+    flex: 1; height: 2px;
+    background: color-mix(in srgb, var(--text_primary, #fff) 35%, transparent);
+  }
+  body.sem-rodape .rodape { display: none; }
+</style>
+
+<div class="foto"></div>
+<div class="veu"></div>
+
+<div class="topo" data-elemento="topo">
+  <div class="logo"><img src="var(--logo-url)" alt="" data-slot-img="logo" /></div>
+  <div class="selo" data-slot="selo"></div>
+</div>
+
+<!-- A âncora é onde o DESTAQUE começa. O padrão do render é 1155, que é a altura da capa
+     1080x1920; num card de 1350 isso cai em cima do rodapé. 950 deixa o bloco assentado no
+     terço de baixo, ainda dentro do quadrado central (que termina em 1215). -->
+<div class="pilha" id="pilha" data-elemento="texto" data-ancora="880">
+  <div class="tex item-headline" data-item="headline" data-arrastavel><div class="headline" data-slot="headline">Primeira linha</div></div>
+  <div class="tex item-destaque" data-item="destaque" data-arrastavel>
+    <div class="faixa"></div>
+    <div class="destaque" data-slot="destaque" data-ajustar="936">o destaque</div>
+  </div>
+  <div class="tex item-apoio" data-item="apoio" data-arrastavel><div class="apoio" data-slot="apoio"></div></div>
+</div>
+
+<div class="rodape" data-elemento="rodape">
+  <div class="handle" data-slot="autor_handle"></div>
+  <div class="traco"></div>
+</div>

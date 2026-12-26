@@ -1,0 +1,14 @@
+# Cliente de EXEMPLO, inventado: não é uma empresa de verdade. Serve para ver o app funcionando
+# antes de cadastrar o primeiro cliente seu:  npm run exemplo
+cliente: "Padaria Aurora (exemplo)"
+tokens:
+  cores:
+    background_primary: "#2b1208"
+    accent: "#f6b73c"
+    text_primary: "#fff7e6"
+    text_secondary: "#f9d98b"
+  tipografia:
+    headline_font: "Unbounded"
+    headline_peso: "800"
+    body_font: "Figtree"
+    body_peso: "400"

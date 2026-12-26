@@ -1,0 +1,31 @@
+{
+  "name": "biel-gerador-de-artes",
+  "productName": "Biel - Gerador de Artes",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Biel: gerador de artes local-first. A identidade de cada cliente vira dado, e a peça sai fiel à marca.",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --require ./test/_isolar.js --test",
+    "cli": "node src/cli/index.js",
+    "dev": "electron .",
+    "empacotar:windows": "node scripts/empacotar-windows.js",
+    "lint-identidade": "node scripts/lint-identidade.js",
+    "vendor:remover-fundo": "esbuild scripts/_entrada-remover-fundo.mjs --bundle --format=iife --platform=browser --minify --outfile=src/ui/render/vendor/remover-fundo.js",
+    "icone": "electron scripts/gerar-icone.js",
+    "empacotar": "node scripts/empacotar.js",
+    "exemplo": "node src/cli/index.js importar padaria-aurora --de exemplo && node src/cli/index.js fontes --baixar Unbounded && node src/cli/index.js fontes --baixar Figtree"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "dependencies": {
+    "playwright": "^1.49.0"
+  },
+  "devDependencies": {
+    "electron": "^44.13.3",
+    "esbuild": "0.28.2"
+  },
+  "main": "src/ui/main.js"
+}

@@ -1,0 +1,19 @@
+{
+  "codigo": "tpl-card-01",
+  "versao": 1,
+  "nome": "Card 01 — frase no feed",
+  "tipo": "estatico",
+  "subtipo": "frase",
+  "largura": 1080,
+  "altura": 1350,
+  "amarracao": "universal",
+  "slots": [
+    { "slot": "headline", "tipo": "texto", "obrigatorio": true, "max_caracteres": 60, "descricao": "a linha que entrega o assunto, antes do destaque" },
+    { "slot": "destaque", "tipo": "texto", "obrigatorio": false, "max_caracteres": 22, "descricao": "a palavra ou expressão forte, UMA linha; *palavra* fica em itálico", "uma_linha": true },
+    { "slot": "apoio", "tipo": "texto", "obrigatorio": false, "max_caracteres": 90, "descricao": "explicação curta embaixo" },
+    { "slot": "selo", "tipo": "texto", "obrigatorio": false, "max_caracteres": 18, "descricao": "chip no topo, em caixa alta (ex.: RINOPLASTIA)" },
+    { "slot": "autor_handle", "tipo": "texto", "obrigatorio": false, "max_caracteres": 24, "descricao": "@ do cliente, no rodapé" },
+    { "slot": "foto", "tipo": "imagem", "obrigatorio": false, "descricao": "opcional; sem foto, fica o fundo da marca" },
+    { "slot": "logo", "tipo": "logo", "obrigatorio": false, "descricao": "assinatura do cliente, no topo à esquerda" }
+  ]
+}

@@ -1,0 +1,594 @@
+{
+  "casos": {
+    "peça única com tarefa (avisa o ClickUp, o padrão)": {
+      "resultado": {
+        "ok": true,
+        "dados": {
+          "caminho": "Dra. Cliente Envio / 05 - Criativos — Dra. Cliente Envio / Conteúdo Feed / 2026 / 10. Mês / 2026-10-25",
+          "link": "https://drive.google.com/drive/folders/pasta-dra-cliente-envio-2026-10-25",
+          "arquivos": 1,
+          "cards": null,
+          "sobrando": [],
+          "substituiu": false,
+          "tarefa": "tc1",
+          "ciclo": {
+            "comentario": "avisada: Copy Exemplo",
+            "status": "em revisão",
+            "responsavel": "Copy Exemplo",
+            "copy": {
+              "id": 77,
+              "nome": "Copy Exemplo",
+              "origem": "campo"
+            }
+          }
+        }
+      },
+      "eventos": [
+        {
+          "tipo": "drive",
+          "op": "resolverDestino",
+          "cliente": "Dra. Cliente Envio",
+          "data": "2026-10-25"
+        },
+        {
+          "tipo": "clickup",
+          "metodo": "GET",
+          "caminho": "/task/tc1",
+          "corpo": null,
+          "passo": "tarefa",
+          "resposta": 200
+        },
+        {
+          "tipo": "drive",
+          "op": "enviarArquivo",
+          "pasta": "pasta-dra-cliente-envio-2026-10-25",
+          "nome": "01 - Capa Reels Lifting - Dra. Cliente Envio.png",
+          "sha1": "9294b3ea64829a76603ae68295517a9695f6be9d"
+        },
+        {
+          "tipo": "clickup",
+          "metodo": "GET",
+          "caminho": "/task/tc1",
+          "corpo": null,
+          "passo": "tarefa",
+          "resposta": 200
+        },
+        {
+          "tipo": "clickup",
+          "metodo": "POST",
+          "caminho": "/task/tc1/comment",
+          "corpo": {
+            "comment_text": "🎨 Arte no Drive — 1 arquivo(s)\n📁 https://drive.google.com/drive/folders/pasta-dra-cliente-envio-2026-10-25\nCopy Exemplo, pode revisar!",
+            "notify_all": false,
+            "assignee": 77
+          },
+          "passo": "comentario",
+          "resposta": 200
+        },
+        {
+          "tipo": "clickup",
+          "metodo": "PUT",
+          "caminho": "/task/tc1",
+          "corpo": {
+            "status": "em revisão"
+          },
+          "passo": "status",
+          "resposta": 200
+        },
+        {
+          "tipo": "clickup",
+          "metodo": "PUT",
+          "caminho": "/task/tc1",
+          "corpo": {
+            "assignees": {
+              "add": [
+                77
+              ],
+              "rem": [
+                1
+              ]
+            }
+          },
+          "passo": "responsavel",
+          "resposta": 200
+        }
+      ],
+      "pecas": [
+        [
+          1,
+          "em_qa",
+          "https://drive.google.com/drive/folders/pasta-dra-cliente-envio-2026-10-25"
+        ]
+      ]
+    },
+    "peça única sem tarefa": {
+      "resultado": {
+        "ok": true,
+        "dados": {
+          "caminho": "Dra. Cliente Envio / 05 - Criativos — Dra. Cliente Envio / Conteúdo Feed / 2026 / 10. Mês / 2026-10-25",
+          "link": "https://drive.google.com/drive/folders/pasta-dra-cliente-envio-2026-10-25",
+          "arquivos": 1,
+          "cards": null,
+          "sobrando": [],
+          "substituiu": false,
+          "tarefa": null,
+          "ciclo": null
+        }
+      },
+      "eventos": [
+        {
+          "tipo": "drive",
+          "op": "resolverDestino",
+          "cliente": "Dra. Cliente Envio",
+          "data": "2026-10-25"
+        },
+        {
+          "tipo": "drive",
+          "op": "enviarArquivo",
+          "pasta": "pasta-dra-cliente-envio-2026-10-25",
+          "nome": "env-cliente-tpl-capa-02-2026-10-25.png",
+          "sha1": "605377aacc6f1c5586f5d3f092e1aa0034686a5f"
+        }
+      ],
+      "pecas": [
+        [
+          2,
+          "em_qa",
+          "https://drive.google.com/drive/folders/pasta-dra-cliente-envio-2026-10-25"
+        ]
+      ]
+    },
+    "nome da tarefa que falha (nada sobe)": {
+      "resultado": {
+        "ok": false,
+        "erro": "não li o nome da tarefa no ClickUp (ClickUp respondeu 500: {\"err\":\"erro 500 de mentira\"}) — sem ele a arte subiria com outro nome, ao lado da anterior. Nada foi enviado; tente de novo."
+      },
+      "eventos": [
+        {
+          "tipo": "drive",
+          "op": "resolverDestino",
+          "cliente": "Dra. Cliente Envio",
+          "data": "2026-10-25"
+        },
+        {
+          "tipo": "clickup",
+          "metodo": "GET",
+          "caminho": "/task/tfalha",
+          "corpo": null,
+          "passo": "tarefa",
+          "resposta": 500
+        }
+      ],
+      "pecas": [
+        [
+          3,
+          "gerada",
+          null
+        ]
+      ]
+    },
+    "carrossel inteiro, com sobras na pasta": {
+      "resultado": {
+        "ok": true,
+        "dados": {
+          "caminho": "Dra. Cliente Envio / 05 - Criativos — Dra. Cliente Envio / Conteúdo Feed / 2026 / 10. Mês / 2026-10-25",
+          "link": "https://drive.google.com/drive/folders/pasta-dra-cliente-envio-2026-10-25",
+          "arquivos": 3,
+          "cards": null,
+          "sobrando": [
+            "04 - Card 4.png",
+            "05 - Card 5.png"
+          ],
+          "substituiu": false,
+          "tarefa": "tcar",
+          "ciclo": {
+            "comentario": "avisada: Quem Abriu",
+            "status": "em revisão",
+            "responsavel": "Quem Abriu",
+            "copy": {
+              "id": 5,
+              "nome": "Quem Abriu",
+              "origem": "criador"
+            }
+          }
+        }
+      },
+      "eventos": [
+        {
+          "tipo": "drive",
+          "op": "resolverDestino",
+          "cliente": "Dra. Cliente Envio",
+          "data": "2026-10-25"
+        },
+        {
+          "tipo": "drive",
+          "op": "enviarArquivo",
+          "pasta": "pasta-dra-cliente-envio-2026-10-25",
+          "nome": "01 - Card 1.png",
+          "sha1": "d31c29e13ef5fad6bc84bd365011996217ff3aa3"
+        },
+        {
+          "tipo": "drive",
+          "op": "enviarArquivo",
+          "pasta": "pasta-dra-cliente-envio-2026-10-25",
+          "nome": "02 - Card 2.png",
+          "sha1": "dba1dd087e7473b5977c0d6a011c931f4d011e62"
+        },
+        {
+          "tipo": "drive",
+          "op": "enviarArquivo",
+          "pasta": "pasta-dra-cliente-envio-2026-10-25",
+          "nome": "03 - Card 3.png",
+          "sha1": "e31db91f01a31508233d838c92fb19a3cbafb986"
+        },
+        {
+          "tipo": "drive",
+          "op": "listarPasta",
+          "pasta": "pasta-dra-cliente-envio-2026-10-25"
+        },
+        {
+          "tipo": "clickup",
+          "metodo": "GET",
+          "caminho": "/task/tcar",
+          "corpo": null,
+          "passo": "tarefa",
+          "resposta": 200
+        },
+        {
+          "tipo": "clickup",
+          "metodo": "POST",
+          "caminho": "/task/tcar/comment",
+          "corpo": {
+            "comment_text": "🎨 Arte no Drive — 3 arquivo(s)\n📁 https://drive.google.com/drive/folders/pasta-dra-cliente-envio-2026-10-25\nQuem Abriu, pode revisar!",
+            "notify_all": false,
+            "assignee": 5
+          },
+          "passo": "comentario",
+          "resposta": 200
+        },
+        {
+          "tipo": "clickup",
+          "metodo": "PUT",
+          "caminho": "/task/tcar",
+          "corpo": {
+            "status": "em revisão"
+          },
+          "passo": "status",
+          "resposta": 200
+        },
+        {
+          "tipo": "clickup",
+          "metodo": "PUT",
+          "caminho": "/task/tcar",
+          "corpo": {
+            "assignees": {
+              "add": [
+                5
+              ],
+              "rem": [
+                1
+              ]
+            }
+          },
+          "passo": "responsavel",
+          "resposta": 200
+        }
+      ],
+      "pecas": [
+        [
+          4,
+          "em_qa",
+          "https://drive.google.com/drive/folders/pasta-dra-cliente-envio-2026-10-25"
+        ],
+        [
+          5,
+          "em_qa",
+          "https://drive.google.com/drive/folders/pasta-dra-cliente-envio-2026-10-25"
+        ],
+        [
+          6,
+          "em_qa",
+          "https://drive.google.com/drive/folders/pasta-dra-cliente-envio-2026-10-25"
+        ]
+      ]
+    },
+    "só alguns cards (1 e 3)": {
+      "resultado": {
+        "ok": true,
+        "dados": {
+          "caminho": "Dra. Cliente Envio / 05 - Criativos — Dra. Cliente Envio / Conteúdo Feed / 2026 / 10. Mês / 2026-10-25",
+          "link": "https://drive.google.com/drive/folders/pasta-dra-cliente-envio-2026-10-25",
+          "arquivos": 2,
+          "cards": [
+            1,
+            3
+          ],
+          "sobrando": [],
+          "substituiu": true,
+          "tarefa": "tcar",
+          "ciclo": {
+            "comentario": "avisada: Quem Abriu",
+            "status": "em revisão",
+            "responsavel": "Quem Abriu",
+            "copy": {
+              "id": 5,
+              "nome": "Quem Abriu",
+              "origem": "criador"
+            }
+          }
+        }
+      },
+      "eventos": [
+        {
+          "tipo": "drive",
+          "op": "resolverDestino",
+          "cliente": "Dra. Cliente Envio",
+          "data": "2026-10-25"
+        },
+        {
+          "tipo": "drive",
+          "op": "enviarArquivo",
+          "pasta": "pasta-dra-cliente-envio-2026-10-25",
+          "nome": "01 - Card 1.png",
+          "sha1": "d31c29e13ef5fad6bc84bd365011996217ff3aa3"
+        },
+        {
+          "tipo": "drive",
+          "op": "enviarArquivo",
+          "pasta": "pasta-dra-cliente-envio-2026-10-25",
+          "nome": "03 - Card 3.png",
+          "sha1": "e31db91f01a31508233d838c92fb19a3cbafb986"
+        },
+        {
+          "tipo": "clickup",
+          "metodo": "GET",
+          "caminho": "/task/tcar",
+          "corpo": null,
+          "passo": "tarefa",
+          "resposta": 200
+        },
+        {
+          "tipo": "clickup",
+          "metodo": "POST",
+          "caminho": "/task/tcar/comment",
+          "corpo": {
+            "comment_text": "🎨 Alteração no Drive — cards 1 e 3 substituídos\n📁 https://drive.google.com/drive/folders/pasta-dra-cliente-envio-2026-10-25\nQuem Abriu, pode revisar!",
+            "notify_all": false,
+            "assignee": 5
+          },
+          "passo": "comentario",
+          "resposta": 200
+        },
+        {
+          "tipo": "clickup",
+          "metodo": "PUT",
+          "caminho": "/task/tcar",
+          "corpo": {
+            "status": "em revisão"
+          },
+          "passo": "status",
+          "resposta": 200
+        },
+        {
+          "tipo": "clickup",
+          "metodo": "PUT",
+          "caminho": "/task/tcar",
+          "corpo": {
+            "assignees": {
+              "add": [
+                5
+              ],
+              "rem": [
+                1
+              ]
+            }
+          },
+          "passo": "responsavel",
+          "resposta": 200
+        }
+      ],
+      "pecas": [
+        [
+          4,
+          "em_qa",
+          "https://drive.google.com/drive/folders/pasta-dra-cliente-envio-2026-10-25"
+        ],
+        [
+          5,
+          "em_qa",
+          "https://drive.google.com/drive/folders/pasta-dra-cliente-envio-2026-10-25"
+        ],
+        [
+          6,
+          "em_qa",
+          "https://drive.google.com/drive/folders/pasta-dra-cliente-envio-2026-10-25"
+        ]
+      ]
+    },
+    "avisarClickUp: false (substitui, sem ClickUp)": {
+      "resultado": {
+        "ok": true,
+        "dados": {
+          "caminho": "Dra. Cliente Envio / 05 - Criativos — Dra. Cliente Envio / Conteúdo Feed / 2026 / 10. Mês / 2026-10-25",
+          "link": "https://drive.google.com/drive/folders/pasta-dra-cliente-envio-2026-10-25",
+          "arquivos": 1,
+          "cards": null,
+          "sobrando": [],
+          "substituiu": true,
+          "tarefa": "tc1",
+          "ciclo": null
+        }
+      },
+      "eventos": [
+        {
+          "tipo": "drive",
+          "op": "resolverDestino",
+          "cliente": "Dra. Cliente Envio",
+          "data": "2026-10-25"
+        },
+        {
+          "tipo": "clickup",
+          "metodo": "GET",
+          "caminho": "/task/tc1",
+          "corpo": null,
+          "passo": "tarefa",
+          "resposta": 200
+        },
+        {
+          "tipo": "drive",
+          "op": "enviarArquivo",
+          "pasta": "pasta-dra-cliente-envio-2026-10-25",
+          "nome": "01 - Capa Reels Lifting - Dra. Cliente Envio.png",
+          "sha1": "9294b3ea64829a76603ae68295517a9695f6be9d"
+        }
+      ],
+      "pecas": [
+        [
+          1,
+          "em_qa",
+          "https://drive.google.com/drive/folders/pasta-dra-cliente-envio-2026-10-25"
+        ]
+      ]
+    },
+    "a tarefa vem no pedido, a data também": {
+      "resultado": {
+        "ok": true,
+        "dados": {
+          "caminho": "Dra. Cliente Envio / 05 - Criativos — Dra. Cliente Envio / Conteúdo Feed / 2026 / 10. Mês / 2026-10-26",
+          "link": "https://drive.google.com/drive/folders/pasta-dra-cliente-envio-2026-10-26",
+          "arquivos": 1,
+          "cards": null,
+          "sobrando": [],
+          "substituiu": false,
+          "tarefa": "tc1",
+          "ciclo": {
+            "comentario": "avisada: Copy Exemplo",
+            "status": "em revisão",
+            "responsavel": "Copy Exemplo",
+            "copy": {
+              "id": 77,
+              "nome": "Copy Exemplo",
+              "origem": "campo"
+            }
+          }
+        }
+      },
+      "eventos": [
+        {
+          "tipo": "drive",
+          "op": "resolverDestino",
+          "cliente": "Dra. Cliente Envio",
+          "data": "2026-10-26"
+        },
+        {
+          "tipo": "clickup",
+          "metodo": "GET",
+          "caminho": "/task/tc1",
+          "corpo": null,
+          "passo": "tarefa",
+          "resposta": 200
+        },
+        {
+          "tipo": "drive",
+          "op": "enviarArquivo",
+          "pasta": "pasta-dra-cliente-envio-2026-10-26",
+          "nome": "01 - Capa Reels Lifting - Dra. Cliente Envio.png",
+          "sha1": "605377aacc6f1c5586f5d3f092e1aa0034686a5f"
+        },
+        {
+          "tipo": "clickup",
+          "metodo": "GET",
+          "caminho": "/task/tc1",
+          "corpo": null,
+          "passo": "tarefa",
+          "resposta": 200
+        },
+        {
+          "tipo": "clickup",
+          "metodo": "POST",
+          "caminho": "/task/tc1/comment",
+          "corpo": {
+            "comment_text": "🎨 Arte no Drive — 1 arquivo(s)\n📁 https://drive.google.com/drive/folders/pasta-dra-cliente-envio-2026-10-26\nCopy Exemplo, pode revisar!",
+            "notify_all": false,
+            "assignee": 77
+          },
+          "passo": "comentario",
+          "resposta": 200
+        },
+        {
+          "tipo": "clickup",
+          "metodo": "PUT",
+          "caminho": "/task/tc1",
+          "corpo": {
+            "status": "em revisão"
+          },
+          "passo": "status",
+          "resposta": 200
+        },
+        {
+          "tipo": "clickup",
+          "metodo": "PUT",
+          "caminho": "/task/tc1",
+          "corpo": {
+            "assignees": {
+              "add": [
+                77
+              ],
+              "rem": [
+                1
+              ]
+            }
+          },
+          "passo": "responsavel",
+          "resposta": 200
+        }
+      ],
+      "pecas": [
+        [
+          2,
+          "em_qa",
+          "https://drive.google.com/drive/folders/pasta-dra-cliente-envio-2026-10-26"
+        ]
+      ]
+    },
+    "cards escolhidos que não foram gerados": {
+      "resultado": {
+        "ok": false,
+        "erro": "nenhum dos cards escolhidos foi gerado — gere o carrossel antes de enviar"
+      },
+      "eventos": [
+        {
+          "tipo": "drive",
+          "op": "resolverDestino",
+          "cliente": "Dra. Cliente Envio",
+          "data": "2026-10-25"
+        }
+      ],
+      "pecas": [
+        [
+          4,
+          "em_qa",
+          "https://drive.google.com/drive/folders/pasta-dra-cliente-envio-2026-10-25"
+        ],
+        [
+          5,
+          "em_qa",
+          "https://drive.google.com/drive/folders/pasta-dra-cliente-envio-2026-10-25"
+        ],
+        [
+          6,
+          "em_qa",
+          "https://drive.google.com/drive/folders/pasta-dra-cliente-envio-2026-10-25"
+        ]
+      ]
+    },
+    "peça que não existe": {
+      "resultado": {
+        "ok": false,
+        "erro": "peça 999 não existe"
+      },
+      "eventos": [],
+      "pecas": []
+    }
+  }
+}

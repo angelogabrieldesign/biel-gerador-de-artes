@@ -1,0 +1,165 @@
+{
+  "codigo": "tpl-card-08",
+  "versao": 1,
+  "nome": "Card de exemplo",
+  "tipo": "estatico",
+  "subtipo": "do figma",
+  "largura": 1080,
+  "altura": 1350,
+  "amarracao": "universal",
+  "base": "tpl-card-branco",
+  "slots": [],
+  "figma": {
+    "url": "https://www.figma.com/design/EXEMPLO000000000000000/Exemplo?node-id=1-2",
+    "frame": "Exemplo"
+  },
+  "elementos": [
+    {
+      "id": "el-1",
+      "tipo": "retangulo",
+      "x": 0,
+      "y": 0,
+      "largura": 1080,
+      "altura": 1350,
+      "fundo": {
+        "tipo": "cor",
+        "cor": "#ffffff",
+        "alfa": 100
+      },
+      "raio": 0,
+      "forma": "retangulo",
+      "opacidade": 100,
+      "camada": "atras"
+    },
+    {
+      "id": "el-2",
+      "tipo": "retangulo",
+      "x": 0,
+      "y": 0,
+      "largura": 1080,
+      "altura": 135,
+      "fundo": {
+        "tipo": "cor",
+        "cor": "#ff0000",
+        "alfa": 100
+      },
+      "raio": 0,
+      "forma": "retangulo",
+      "opacidade": 100,
+      "camada": "atras"
+    },
+    {
+      "id": "el-3",
+      "tipo": "texto",
+      "x": 93,
+      "y": 0,
+      "slot": "titulo_1",
+      "largura": 895,
+      "fonte": "destaque",
+      "peso": 400,
+      "corpo": 73,
+      "cor": "#ffffff",
+      "alinhamento": "centro",
+      "caixaAlta": false,
+      "exemplo": "PADARIA DO BAIRRO",
+      "altura": 135,
+      "familia": "Kanit",
+      "sobre": "el-2",
+      "opacidade": 100,
+      "camada": "atras"
+    },
+    {
+      "id": "el-4",
+      "tipo": "imagem",
+      "x": 1009,
+      "y": 53,
+      "arquivo": "a2dfb1512391bedddc20.png",
+      "largura": 29,
+      "altura": 29,
+      "forma": "retangulo",
+      "raio": 0,
+      "ajuste": "cobrir",
+      "opacidade": 100,
+      "camada": "atras"
+    },
+    {
+      "id": "el-5",
+      "tipo": "imagem",
+      "x": 40,
+      "y": 56,
+      "arquivo": "ec96721cd362deedf5a3.png",
+      "largura": 36,
+      "altura": 32,
+      "forma": "retangulo",
+      "raio": 0,
+      "ajuste": "cobrir",
+      "opacidade": 100,
+      "camada": "atras"
+    },
+    {
+      "id": "el-6",
+      "tipo": "texto",
+      "x": 83,
+      "y": 172,
+      "slot": "apoio_1",
+      "largura": 914,
+      "fonte": "body",
+      "peso": 600,
+      "corpo": 40,
+      "cor": "#000000",
+      "alinhamento": "esquerda",
+      "caixaAlta": false,
+      "exemplo": "Padaria Aurora faz sucesso no bairro com PÃO DE FERMENTAÇÃO LENTA saindo às seis.\n",
+      "altura": 131,
+      "familia": "Montserrat",
+      "opacidade": 100,
+      "camada": "atras"
+    },
+    {
+      "id": "el-7",
+      "tipo": "texto",
+      "x": 83,
+      "y": 334,
+      "slot": "apoio_2",
+      "largura": 918,
+      "fonte": "body",
+      "peso": 400,
+      "corpo": 23,
+      "cor": "#000000",
+      "alinhamento": "esquerda",
+      "caixaAlta": false,
+      "exemplo": "A Padaria Aurora, um negócio de exemplo inventado, tem conquistado o bairro com pães de fermentação lenta assados em forno a lenha logo cedo, antes das seis da manhã. Com técn",
+      "altura": 419,
+      "familia": "Montserrat",
+      "opacidade": 100,
+      "camada": "atras"
+    },
+    {
+      "id": "el-8",
+      "tipo": "foto",
+      "x": 83,
+      "y": 722,
+      "largura": 914,
+      "altura": 560,
+      "forma": "retangulo",
+      "raio": 0,
+      "opacidade": 100,
+      "camada": "atras"
+    }
+  ],
+  "estilos": {
+    "titulo_1": {
+      "linha": 105
+    },
+    "apoio_1": {
+      "linha": 105
+    },
+    "apoio_2": {
+      "linha": 150
+    }
+  },
+  "identidadeFixa": {
+    "motivo": "cores e fontes fixas",
+    "em": "2026-01-01"
+  }
+}

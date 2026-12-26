@@ -1,0 +1,85 @@
+{
+  "codigo": "tpl-capa-05",
+  "base": "tpl-capa-base",
+  "versao": 1,
+  "nome": "Modelo 03 — destaque sem faixa",
+  "tipo": "capa",
+  "subtipo": "livre",
+  "largura": 1080,
+  "altura": 1920,
+  "amarracao": "universal",
+  "escolhas": {
+    "faixa": "nenhuma",
+    "alinhamento": "centro",
+    "posicao": "baixo",
+    "caixaAlta": false,
+    "logo": true,
+    "autor": true,
+    "corpoHeadline": 64,
+    "corpoDestaque": 164
+  },
+  "slots": [
+    {
+      "slot": "headline",
+      "tipo": "texto",
+      "obrigatorio": true,
+      "max_caracteres": 34,
+      "descricao": "primeira linha, em cima do destaque",
+      "posicao": 0
+    },
+    {
+      "slot": "destaque",
+      "tipo": "texto",
+      "obrigatorio": true,
+      "max_caracteres": 24,
+      "descricao": "a frase em destaque, UMA linha; *palavra* fica em itálico",
+      "posicao": 1,
+      "uma_linha": true
+    },
+    {
+      "slot": "apoio",
+      "tipo": "texto",
+      "obrigatorio": false,
+      "max_caracteres": 60,
+      "descricao": "linha extra; escolha em cima ou embaixo do destaque",
+      "posicao": 2
+    },
+    {
+      "slot": "autor_nome",
+      "tipo": "texto",
+      "obrigatorio": false,
+      "max_caracteres": 26
+    },
+    {
+      "slot": "autor_handle",
+      "tipo": "texto",
+      "obrigatorio": false,
+      "max_caracteres": 24
+    },
+    {
+      "slot": "foto",
+      "tipo": "imagem",
+      "obrigatorio": false,
+      "descricao": "ocupa a capa inteira"
+    },
+    {
+      "slot": "logo",
+      "tipo": "logo",
+      "obrigatorio": false,
+      "descricao": "assinatura do cliente, no topo"
+    }
+  ],
+  "layout": {
+    "autor": {
+      "x": 313,
+      "y": 1663,
+      "largura": 399,
+      "altura": 118
+    },
+    "texto": {
+      "x": 56,
+      "y": 1222,
+      "largura": 965
+    }
+  }
+}
