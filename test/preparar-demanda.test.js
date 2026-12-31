@@ -287,10 +287,15 @@ test('fila: `deveEsperar` termina a em curso, não começa a próxima e retoma q
     aoMudar: (l) => marcas.push(l.aguardando || null),
     aoTerminar: (d) => { if (d.tarefa === 'tcapa1') gerando = true; },
   });
-  await new Promise((r) => setTimeout(r, 400));
-  assert.equal(conta.lidas.length, 1, 'a segunda não começou enquanto ele gerava');
-  assert.ok(marcas.includes('esperando você terminar de gerar'));
-  gerando = false;
+  try {
+    // espera a fila dizer que está esperando, não um tempo fixo: com a máquina carregada, 400 ms não bastavam
+    for (let i = 0; i < 200 && !marcas.includes('esperando você terminar de gerar'); i++) await new Promise((r) => setTimeout(r, 50));
+    assert.ok(marcas.includes('esperando você terminar de gerar'));
+    await new Promise((r) => setTimeout(r, 300)); // uma volta inteira da espera: a segunda continua parada
+    assert.equal(conta.lidas.length, 1, 'a segunda não começou enquanto ele gerava');
+  } finally {
+    gerando = false; // sem isto, uma falha aqui deixava a fila esperando para sempre e a suíte presa
+  }
   const { lote } = await p;
   assert.deepEqual(lote.demandas.map((d) => d.situacao), ['pronta', 'pronta']);
   assert.equal(lote.aguardando, undefined);

@@ -43,7 +43,7 @@ async function abrirEditorModelo(m, { posicao, novoTexto = false, aoFechar = nul
   try {
     d = await window.gerador.modeloParaEditor({ codigo: m.codigo, slug: painel.amostra, posicao });
   } catch (e) {
-    return avisoEmFolha(`Não abri o editor: ${e.message}`);
+    return avisoEmFolha(`Não abri o editor: ${escaparTexto(e.message)}`);
   }
   // Pediu a capa e veio outra posição: o processo do app é mais velho que a tela (28/09/2026) —
   // dizer isso, em vez de abrir o miolo calado.
@@ -143,7 +143,7 @@ async function abrirEditorModelo(m, { posicao, novoTexto = false, aoFechar = nul
       </div>
       </div>
       <div class="ed-lado">
-        <h3>${d.nome}</h3>
+        <h3>${escaparTexto(d.nome)}</h3>
         <div class="subtitulo">${d.codigo} · ${W}×${H} · clique num bloco, arraste, puxe o canto · setas movem 1 px (Shift: 10 px)</div>
         ${d.usos.pecas ? `<div class="aviso atencao" style="margin-top:10px">Usado em ${d.usos.pecas} peça(s) de ${d.usos.clientes} cliente(s). Salvar muda as PRÓXIMAS peças com este modelo.</div>` : ''}
         <label class="ed-titulo-blocos">Blocos <button id="edVerCentro" class="ed-ver-centro" title="Linhas fixas no centro da arte">+ centro</button></label>
@@ -792,7 +792,7 @@ async function abrirEditorModelo(m, { posicao, novoTexto = false, aoFechar = nul
       const altura = Math.round((img.altura || 400) * escala);
       adicionar({ id: `el-${proximoN()}`, tipo: 'imagem', arquivo: img.arquivo, x: Math.round((W - largura) / 2), y: Math.round((H - altura) / 2), largura, altura, forma: 'retangulo', raio: 0, ajuste: 'cobrir' });
     } catch (e) {
-      aviso(e.message, 'erro');
+      aviso(escaparTexto(e.message), 'erro');
     }
   };
 
@@ -1038,15 +1038,15 @@ async function abrirEditorModelo(m, { posicao, novoTexto = false, aoFechar = nul
         if (!familia) { mudarAdicionado({ familia: undefined }); desenharLado(); return; }
         const temos = await window.gerador.familiasDeFonte().catch(() => []);
         if (!temos.includes(familia)) {
-          aviso(`Baixando a ${familia} do Google Fonts…`, 'atencao');
-          try { await window.gerador.baixarFamilia(familia); } catch (e) { return aviso(e.message, 'erro'); }
+          aviso(`Baixando a ${escaparTexto(familia)} do Google Fonts…`, 'atencao');
+          try { await window.gerador.baixarFamilia(familia); } catch (e) { return aviso(escaparTexto(e.message), 'erro'); }
         }
         mudarAdicionado({ familia });
         // a fonte entra na arte do editor na hora (o HTML aberto só tinha as de antes)
         const css = await window.gerador.cssDasFamilias(adicionados.map((a) => a.familia));
         const dc = doc();
         if (dc) { let st = dc.getElementById('editor-fixas'); if (!st) { st = dc.createElement('style'); st.id = 'editor-fixas'; dc.head.appendChild(st); } st.textContent = css; }
-        aviso(`Fonte fixa: ${familia}.`);
+        aviso(`Fonte fixa: ${escaparTexto(familia)}.`);
         desenharLado();
       };
       // escolher uma fonte do cliente tira a fixa do Figma (29/09/2026)
@@ -1064,7 +1064,7 @@ async function abrirEditorModelo(m, { posicao, novoTexto = false, aoFechar = nul
         if (trecho !== null) {
           e.target.value = String(r.peso);
           mudarAdicionado({ exemplo: campo.value });
-          aviso(`Peso ${NOME_DO_PESO[peso] || peso} só em “${trecho.slice(0, 40)}”.`);
+          aviso(`Peso ${NOME_DO_PESO[peso] || peso} só em “${escaparTexto(trecho.slice(0, 40))}”.`);
           return;
         }
         mudarAdicionado({ peso });
@@ -1081,7 +1081,7 @@ async function abrirEditorModelo(m, { posicao, novoTexto = false, aoFechar = nul
           });
           if (trecho === null) return aviso('Selecione no texto o trecho que vai mudar de tamanho e clique em A− ou A+.', 'atencao');
           mudarAdicionado({ exemplo: campo.value });
-          aviso(final === 100 ? `“${trecho.slice(0, 40)}” volta ao tamanho da linha.` : `“${trecho.slice(0, 40)}” com ${final}% do tamanho da linha.`);
+          aviso(final === 100 ? `“${escaparTexto(trecho.slice(0, 40))}” volta ao tamanho da linha.` : `“${escaparTexto(trecho.slice(0, 40))}” com ${final}% do tamanho da linha.`);
         };
       }
       alvo.querySelector('#edCaixaAlta').onchange = (e) => mudarAdicionado({ caixaAlta: e.target.checked });
@@ -1121,7 +1121,7 @@ async function abrirEditorModelo(m, { posicao, novoTexto = false, aoFechar = nul
       alvo.querySelector('#edTrocarImg').onclick = async () => {
         const caminho = await window.gerador.escolherArquivo('Outra imagem');
         if (!caminho) return;
-        try { mudarAdicionado({ arquivo: (await window.gerador.guardarImagemElemento(caminho)).arquivo }); } catch (e) { aviso(e.message, 'erro'); }
+        try { mudarAdicionado({ arquivo: (await window.gerador.guardarImagemElemento(caminho)).arquivo }); } catch (e) { aviso(escaparTexto(e.message), 'erro'); }
       };
     } else if (r.tipo === 'arroba') {
       alvo.innerHTML = `
@@ -1384,7 +1384,7 @@ async function abrirEditorModelo(m, { posicao, novoTexto = false, aoFechar = nul
    * que ainda não foi salvo (elementos, estilos, layout) é reaplicado por cima.
    */
   const sel = $e('#edCliente');
-  sel.innerHTML = (painel.dados?.clientes || []).map((c) => `<option value="${c.slug}">${c.nome}</option>`).join('');
+  sel.innerHTML = (painel.dados?.clientes || []).map((c) => `<option value="${escaparTexto(c.slug)}">${escaparTexto(c.nome)}</option>`).join('');
   sel.value = d.slug || '';
   sel.onchange = async () => {
     try {
@@ -1393,7 +1393,7 @@ async function abrirEditorModelo(m, { posicao, novoTexto = false, aoFechar = nul
       d.cores = nd.cores;
       arte.srcdoc = nd.html;
     } catch (e) {
-      aviso(`Não troquei o cliente: ${e.message}`, 'erro');
+      aviso(`Não troquei o cliente: ${escaparTexto(e.message)}`, 'erro');
     }
   };
   $e('#edZoomValor').textContent = `${Math.round(k * 100)}%`;
@@ -1499,7 +1499,7 @@ async function abrirEditorModelo(m, { posicao, novoTexto = false, aoFechar = nul
       folha.remove();
       void abrirEditorModelo(m, { posicao: d.posicao, aoFechar });
     } catch (e) {
-      aviso(e.message, 'erro');
+      aviso(escaparTexto(e.message), 'erro');
     }
   };
   $e('#edSalvar').onclick = async () => {
@@ -1513,11 +1513,11 @@ async function abrirEditorModelo(m, { posicao, novoTexto = false, aoFechar = nul
       estilos = JSON.parse(JSON.stringify(rs.estilos || {}));
       alterado = false;
       confirmarFechar = false;
-      aviso(`Salvo. As próximas peças com ${d.nome} saem assim.`);
+      aviso(`Salvo. As próximas peças com ${escaparTexto(d.nome)} saem assim.`);
       btOriginal.classList.remove('escondido'); // a 1ª gravação guardou o original
       desenharLado();
     } catch (e) {
-      aviso(e.message, 'erro');
+      aviso(escaparTexto(e.message), 'erro');
     }
   };
 

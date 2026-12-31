@@ -513,7 +513,7 @@ function desenharPecas() {
     d.className = 'demanda';
     d.innerHTML =
       `<div class="quando">#${p.id}</div>` +
-      `<div class="oque">${p.cliente}<small>${p.modelo} · ${p.status}${p.entrega ? ' · ' + p.entrega : ''}</small></div>`;
+      `<div class="oque">${escaparTexto(p.cliente)}<small>${escaparTexto(p.modelo)} · ${escaparTexto(p.status)}${p.entrega ? ' · ' + escaparTexto(p.entrega) : ''}</small></div>`;
 
     // 🔴 Clicar tem que levar a algum lugar. Antes não abria nada — a lista era
     // um enfeite. Peça que foi para o Drive tem dois destinos possíveis (a pasta
@@ -601,7 +601,7 @@ async function buscarDemandas() {
         .map((c) => ({ ...c, tipo: 'capa', temModelo: true }));
     }
   } catch (e) {
-    alvo.innerHTML = `<div class="aviso erro">${e.message}</div>`;
+    alvo.innerHTML = `<div class="aviso erro">${escaparTexto(e.message)}</div>`;
     return;
   }
   // trocou de espaço enquanto o ClickUp respondia: a lista é do espaço principal, não entra no outro
@@ -651,9 +651,9 @@ function desenharDemandasDoPainel() {
     d.innerHTML =
       // DD/MM: "10-05" lia como 10 de maio sendo 5 de outubro (achado em 24/09/2026).
       `<div class="quando">${c.dataPostagem ? `${c.dataPostagem.slice(8, 10)}/${c.dataPostagem.slice(5, 7)}` : '—'}</div>` +
-      `<div class="oque"><span class="tipo t-${c.tipo}">${ROTULO_TIPO[c.tipo] || c.tipo}</span>${c.cliente || c.nome}` +
-      `<small>${c.titulo ? '“' + c.titulo.slice(0, 66) + '”' : c.status}` +
-      `${c.bloqueada ? ` · ${c.status}` : ''}${motivo ? ` · ${motivo}` : ''}</small></div>`;
+      `<div class="oque"><span class="tipo t-${escaparTexto(c.tipo)}">${escaparTexto(ROTULO_TIPO[c.tipo] || c.tipo)}</span>${escaparTexto(c.cliente || c.nome)}` +
+      `<small>${escaparTexto(c.titulo ? `“${c.titulo.slice(0, 66)}”` : c.status)}` +
+      `${c.bloqueada ? ` · ${escaparTexto(c.status)}` : ''}${motivo ? ` · ${escaparTexto(motivo)}` : ''}</small></div>`;
     // Com modelo, a linha abre o estúdio como sempre; sem, abre a tarefa no ClickUp.
     d.onclick = () => abrirDemandaDaLista(c);
     // A caixa do lote (9.2b), só nas "minhas": marca sem abrir o estúdio. Demanda que o app não monta
@@ -964,7 +964,7 @@ async function abrirFolhaApagar(m) {
   const caixa = document.createElement('div');
   caixa.className = 'caixa';
   caixa.innerHTML = `
-    <h3>Apagar ${m.nome}?</h3>
+    <h3>Apagar ${escaparTexto(m.nome)}?</h3>
     <div class="subtitulo">Ele sai da grade e vai para a <b>lixeira</b>, de onde volta com um clique.${
       pecas ? ` As ${pecas} peça(s) já feitas com ele continuam no histórico.` : ''
     }</div>
@@ -984,7 +984,7 @@ async function abrirFolhaApagar(m) {
       fechar();
       await carregarPainel();
     } catch (e) {
-      caixa.querySelector('#apAviso').innerHTML = `<div class="aviso erro">${e.message}</div>`;
+      caixa.querySelector('#apAviso').innerHTML = `<div class="aviso erro">${escaparTexto(e.message)}</div>`;
     }
   };
 }
@@ -1032,7 +1032,7 @@ async function abrirFolhaLixeira() {
           await carregarPainel();
           await desenhar();
         } catch (e) {
-          caixa.querySelector('#lxAviso').innerHTML = `<div class="aviso erro">${e.message}</div>`;
+          caixa.querySelector('#lxAviso').innerHTML = `<div class="aviso erro">${escaparTexto(e.message)}</div>`;
         }
       };
       linha.appendChild(volta);
@@ -1091,7 +1091,7 @@ function abrirFolhaDoZero() {
       const m = painel.dados.modelos.find((x) => x.codigo === novo.codigo);
       if (m) await abrirEditorModelo(m);
     } catch (e) {
-      caixa.querySelector('#zeroAviso').innerHTML = `<div class="aviso erro">${e.message}</div>`;
+      caixa.querySelector('#zeroAviso').innerHTML = `<div class="aviso erro">${escaparTexto(e.message)}</div>`;
     }
   };
 }
@@ -1126,7 +1126,7 @@ function abrirFolhaRenomear(m) {
       painel.recemCriado = r.codigo;
       await carregarPainel();
     } catch (e) {
-      caixa.querySelector('#renAviso').innerHTML = `<div class="aviso erro">${e.message}</div>`;
+      caixa.querySelector('#renAviso').innerHTML = `<div class="aviso erro">${escaparTexto(e.message)}</div>`;
     }
   };
   caixa.querySelector('#renSalvar').onclick = salvar;
@@ -1177,16 +1177,16 @@ function abrirFolhaDoFigma() {
     } catch (e) {
       lido = null;
       $f('#figResultado').innerHTML = '';
-      return aviso(e.message);
+      return aviso(escaparTexto(e.message));
     }
     aviso('');
     const tipos = [['capa', 'Capa de Reels · 1080×1920'], ['estatico', 'Estático · 1080×1350'], ['carrossel', 'Carrossel · 1080×1350']];
     $f('#figResultado').innerHTML = `
       <label>Frame</label>
-      <div class="subtitulo"><b>${lido.nome}</b> · ${lido.largura}×${lido.altura} no Figma</div>
+      <div class="subtitulo"><b>${escaparTexto(lido.nome)}</b> · ${lido.largura}×${lido.altura} no Figma</div>
       <label>Formato</label>
       <div class="linha solta" id="figFormatos">${tipos.map(([t, r]) => `<button data-tipo="${t}" class="${t === lido.tipo ? 'principal' : ''}">${r}</button>`).join('')}</div>
-      <label>Fontes <span class="subtitulo">— no Figma: ${(lido.familias || []).join(', ') || 'nenhum texto'}</span></label>
+      <label>Fontes <span class="subtitulo">— no Figma: ${escaparTexto((lido.familias || []).join(', ') || 'nenhum texto')}</span></label>
       <div class="linha solta" id="figFontes">
         <button data-fontes="cliente" class="principal" title="Cada cliente sai com a fonte da marca dele">As do cliente</button>
         <button data-fontes="fixas" title="Todo cliente sai com a fonte fixa que você escolher">Fixas</button>
@@ -1198,7 +1198,7 @@ function abrirFolhaDoFigma() {
         <button data-cores="fixas" title="Todo cliente sai com as cores deste arquivo do Figma">Fixas do Figma</button>
       </div>
       <label for="figNome">Nome do modelo</label>
-      <input type="text" id="figNome" value="${lido.nome.replace(/"/g, '&quot;')}" />
+      <input type="text" id="figNome" value="${escaparTexto(lido.nome)}" />
       <label>Camadas — o que cada uma vira <span class="subtitulo">(o sistema sugeriu; troque o que errou)</span></label>
       ${lido.posicoes ? `<label>Estrutura do carrossel (${lido.cards} cards no Figma)</label>
       <div class="linha solta" id="figEstrutura">
@@ -1221,8 +1221,8 @@ function abrirFolhaDoFigma() {
         ${grupo.camadas.map((c) => `
         <div class="linha solta fig-camada">
           <span class="chip" title="${c.tipo}">${ICONE_DO_TIPO[c.tipo] || '•'}</span>
-          <span class="fig-nome" title="${c.nome.replace(/"/g, '&quot;')}">${c.nome}${c.texto ? ` <span class="subtitulo">— “${c.texto}”</span>` : ''}</span>
-          <select data-camada="${c.id}">${c.papeis.map((p) => `<option value="${p}" ${p === c.papel ? 'selected' : ''}>${NOME_DO_PAPEL[p]}</option>`).join('')}</select>
+          <span class="fig-nome" title="${escaparTexto(c.nome)}">${escaparTexto(c.nome)}${c.texto ? ` <span class="subtitulo">— “${escaparTexto(c.texto)}”</span>` : ''}</span>
+          <select data-camada="${escaparTexto(c.id)}">${c.papeis.map((p) => `<option value="${p}" ${p === c.papel ? 'selected' : ''}>${NOME_DO_PAPEL[p]}</option>`).join('')}</select>
         </div>`).join('')}`).join('');
     };
     desenharCamadasDoFigma();
@@ -1306,7 +1306,7 @@ function abrirFolhaDoFigma() {
       await pronto();
     } catch (e) {
       $f('#figCriar').disabled = false;
-      aviso(e.message);
+      aviso(escaparTexto(e.message));
     }
   };
   $f('#figLink').focus();
@@ -1334,7 +1334,7 @@ function mostrarBarrado(novo, pronto) {
       await pronto();
     } catch (e) {
       f.acao.disabled = false;
-      aviso(e.message);
+      aviso(escaparTexto(e.message));
     }
   };
 }
@@ -1417,7 +1417,7 @@ async function abrirFolhaAjustes() {
       <h3>Ajustes</h3>
       <label>Sincronia com o outro computador</label>
       <div class="subtitulo">${s.ligada
-        ? `Ligada · última: ${s.ultima ? new Date(s.ultima).toLocaleString('pt-BR') : 'ainda não'}${s.erro ? ` · <b>⚠ ${s.erro}</b>` : ''}`
+        ? `Ligada · última: ${s.ultima ? new Date(s.ultima).toLocaleString('pt-BR') : 'ainda não'}${s.erro ? ` · <b>⚠ ${escaparTexto(s.erro)}</b>` : ''}`
         : 'Desligada neste computador. Cole a chave que o outro computador copiou.'}</div>
       <div class="linha solta" style="margin-top:8px">
         ${s.ligada ? '<button id="ajSyncAgora" class="principal">Sincronizar agora</button><button id="ajCopiarChave" title="Para colar no outro computador">Copiar a chave</button>' : ''}
@@ -1425,7 +1425,7 @@ async function abrirFolhaAjustes() {
       <label for="ajChave" style="margin-top:10px">${s.ligada ? 'Trocar a chave' : 'Chave do outro computador'}</label>
       <div class="linha solta"><input type="text" id="ajChave" placeholder="cole aqui a chave" /><button id="ajLigar">Ligar</button></div>
       <label style="margin-top:16px">Google Drive deste computador</label>
-      <div class="subtitulo">${g.conectado ? `Conectado${g.conta ? ` como <b>${g.conta}</b>` : ''}.` : 'Não conectado — baixar fotos e enviar artes pelo Drive pede o login uma vez em cada computador.'}</div>
+      <div class="subtitulo">${g.conectado ? `Conectado${g.conta ? ` como <b>${escaparTexto(g.conta)}</b>` : ''}.` : 'Não conectado — baixar fotos e enviar artes pelo Drive pede o login uma vez em cada computador.'}</div>
       <div class="linha solta" style="margin-top:8px">
         ${g.conectado ? '<button id="ajGoogleSair">Desconectar</button>' : `<button id="ajGoogleEntrar" class="principal" ${g.temCliente ? '' : 'disabled title="sem o cliente OAuth do Google neste computador"'}>Conectar ao Google Drive</button>`}
       </div>
@@ -1462,7 +1462,7 @@ async function abrirFolhaAjustes() {
           await window.gerador.chaveGravar(id, valor);
           await desenhar();
           aviso(`Chave do ${chaves[id].rotulo} salva — já vale aqui e vai para o outro computador.`);
-        } catch (e) { aviso(e.message, 'erro'); }
+        } catch (e) { aviso(escaparTexto(e.message), 'erro'); }
       };
     }
     caixa.querySelector('#ajFonteArquivo').onclick = async () => {
@@ -1490,7 +1490,7 @@ async function abrirFolhaAjustes() {
         const r = await window.gerador.sincroniaAgora();
         await desenhar();
         aviso(`Pronto: ${r.subiram || 0} enviado(s), ${r.desceram || 0} recebido(s), ${r.baixados || 0} arquivo(s) baixado(s).`);
-      } catch (e) { aviso(e.message, 'erro'); }
+      } catch (e) { aviso(escaparTexto(e.message), 'erro'); }
     });
     caixa.querySelector('#ajCopiarChave')?.addEventListener('click', async () => {
       const chave = await window.gerador.sincroniaMostrarChave();
@@ -1506,7 +1506,7 @@ async function abrirFolhaAjustes() {
         await desenhar();
         aviso('Sincronia ligada. Tudo o que você fizer aqui vai para o outro computador, e o de lá vem para cá.');
         void carregarPainel();
-      } catch (e) { aviso(e.message, 'erro'); }
+      } catch (e) { aviso(escaparTexto(e.message), 'erro'); }
     };
     caixa.querySelector('#ajGoogleEntrar')?.addEventListener('click', async () => {
       aviso('Abri o navegador — autorize o Google Drive e volte para cá.', 'atencao');
@@ -1514,7 +1514,7 @@ async function abrirFolhaAjustes() {
         await window.gerador.googleEntrar();
         await desenhar();
         aviso('Google Drive conectado neste computador.');
-      } catch (e) { aviso(e.message, 'erro'); }
+      } catch (e) { aviso(escaparTexto(e.message), 'erro'); }
     });
     caixa.querySelector('#ajGoogleSair')?.addEventListener('click', async () => {
       await window.gerador.googleSair();
@@ -1540,7 +1540,7 @@ function abrirFolhaDuplicar(m) {
   const caixa = document.createElement('div');
   caixa.className = 'caixa';
   caixa.innerHTML = `
-    <h3>Duplicar ${m.nome}</h3>
+    <h3>Duplicar ${escaparTexto(m.nome)}</h3>
     <div class="subtitulo">A cópia sai igual e é nela que você mexe — o original fica como está.</div>
     <label for="dupNome">Nome da cópia</label>
     <input type="text" id="dupNome" />
@@ -1595,13 +1595,13 @@ function abrirFolhaDuplicar(m) {
       if (!outro) return;
       // convertida: direto no editor; o que a adaptação trouxe para dentro da tela é dito antes
       if (copia.avisos?.length) {
-        const av = avisoEmFolha(`<b>${copia.nome}</b> foi adaptada. Confira no editor:<br>• ${copia.avisos.map(escaparTexto).join('<br>• ')}`, 'Abrir no editor');
+        const av = avisoEmFolha(`<b>${escaparTexto(copia.nome)}</b> foi adaptada. Confira no editor:<br>• ${copia.avisos.map(escaparTexto).join('<br>• ')}`, 'Abrir no editor');
         av.acao.onclick = () => { av.fechar(); void abrirEditorModelo(copia); };
         return;
       }
       void abrirEditorModelo(copia);
     } catch (e) {
-      caixa.querySelector('#dupAviso').innerHTML = `<div class="aviso erro">${e.message}</div>`;
+      caixa.querySelector('#dupAviso').innerHTML = `<div class="aviso erro">${escaparTexto(e.message)}</div>`;
     }
   };
   caixa.querySelector('#dupCriar').onclick = criar;
@@ -1623,10 +1623,10 @@ function abrirFolhaOpcoes({ slug, nome, tarefa, titulo, tipo = 'capa' }) {
   const caixa = document.createElement('div');
   caixa.className = 'caixa larga';
   caixa.innerHTML = `
-    <h3>Opções · ${nome}</h3>
+    <h3>Opções · ${escaparTexto(nome)}</h3>
     <div class="subtitulo" id="opSub">${
       tarefa
-        ? `Da demanda${titulo ? `: “${titulo}”` : ''}`
+        ? `Da demanda${titulo ? `: “${escaparTexto(titulo)}”` : ''}`
         : 'Escreva a frase da capa. Ela é dividida entre os campos de cada modelo.'
     }</div>
     ${tarefa ? '' : `
@@ -1669,7 +1669,7 @@ function abrirFolhaOpcoes({ slug, nome, tarefa, titulo, tipo = 'capa' }) {
       r = await window.gerador.opcoes({ slug, tarefa, frase, tipo });
     } catch (e) {
       grade.innerHTML = '';
-      avisos.innerHTML = `<div class="aviso erro">${e.message}</div>`;
+      avisos.innerHTML = `<div class="aviso erro">${escaparTexto(e.message)}</div>`;
       if (botao) botao.disabled = false;
       return;
     }
@@ -1679,8 +1679,8 @@ function abrirFolhaOpcoes({ slug, nome, tarefa, titulo, tipo = 'capa' }) {
     if (tarefa && m.frase) caixa.querySelector('#opSub').textContent = `Da demanda: “${m.frase}”`;
     const topo = [`foto: ${m.foto ? m.foto.de : 'nenhuma — fundo da marca'}`];
     avisos.innerHTML =
-      `<div class="subtitulo" style="margin:10px 0 4px">${topo.join(' · ')}</div>` +
-      m.avisos.map((a) => `<div class="aviso atencao" style="margin-top:6px">${a}</div>`).join('');
+      `<div class="subtitulo" style="margin:10px 0 4px">${escaparTexto(topo.join(' · '))}</div>` +
+      m.avisos.map((a) => `<div class="aviso atencao" style="margin-top:6px">${escaparTexto(a)}</div>`).join('');
 
     grade.innerHTML = '';
     for (const e of r.opcoes) {
@@ -1701,14 +1701,14 @@ function abrirFolhaOpcoes({ slug, nome, tarefa, titulo, tipo = 'capa' }) {
               : ['bom', 'coube'];
 
       const mini = e.arquivo
-        ? `<img src="${arquivoUrl(e.arquivo)}?v=${r.versao}" alt="${e.modelo.nome}" style="aspect-ratio:${e.modelo.largura}/${e.modelo.altura}">`
-        : `<div class="vazia" style="aspect-ratio:${e.modelo.largura}/${e.modelo.altura}">${texto}</div>`;
+        ? `<img src="${escaparTexto(arquivoUrl(e.arquivo))}?v=${escaparTexto(r.versao)}" alt="${escaparTexto(e.modelo.nome)}" style="aspect-ratio:${e.modelo.largura}/${e.modelo.altura}">`
+        : `<div class="vazia" style="aspect-ratio:${e.modelo.largura}/${e.modelo.altura}">${escaparTexto(texto)}</div>`;
       cartao.innerHTML =
         mini +
-        `<div class="corpo"><div class="nome">${e.modelo.nome}${e.quadros ? ` · ${e.quadros.length} quadros` : ''}</div>` +
-        `<span class="chip medicao ${classe}">${texto}</span>` +
+        `<div class="corpo"><div class="nome">${escaparTexto(e.modelo.nome)}${e.quadros ? ` · ${e.quadros.length} quadros` : ''}</div>` +
+        `<span class="chip medicao ${classe}">${escaparTexto(texto)}</span>` +
         (e.repetida ? '<span class="chip atencao repetida">usado na última peça</span>' : '') +
-        (e.avisos.length ? `<div class="miudo">${e.avisos.join(' · ')}</div>` : '') +
+        (e.avisos.length ? `<div class="miudo">${escaparTexto(e.avisos.join(' · '))}</div>` : '') +
         '</div>';
 
       if (e.arquivo) {
@@ -1789,7 +1789,7 @@ async function abrirFolhaCliente(cliente, { aoFechar = carregarPainel } = {}) {
 
   const tok = () => cli?.tokens || {};
   caixa.innerHTML = `
-    <h3 id="fTitulo">${cli ? `Cadastro · ${cli.nome}` : 'Novo cliente'}</h3>
+    <h3 id="fTitulo">${cli ? `Cadastro · ${escaparTexto(cli.nome)}` : 'Novo cliente'}</h3>
     <div class="subtitulo">Tudo do cliente num lugar só: vale para todas as peças dele.</div>
     <div class="aviso escondido" id="fRecado"></div>
 
@@ -1912,7 +1912,7 @@ async function abrirFolhaCliente(cliente, { aoFechar = carregarPainel } = {}) {
   const linhaDeCor = (chave, rotulo, valor) => {
     const linha = document.createElement('div');
     linha.className = 'cor-cadastro';
-    linha.innerHTML = `<label>${rotulo}</label><input type="color" /><input type="text" data-grupo="cores" data-chave="${chave}" placeholder="sem cor" />`;
+    linha.innerHTML = `<label>${escaparTexto(rotulo)}</label><input type="color" /><input type="text" data-grupo="cores" data-chave="${escaparTexto(chave)}" placeholder="sem cor" />`;
     const [seletor, codigo] = linha.querySelectorAll('input');
     codigo.value = valor || '';
     const sincronizar = () => { const v = codigo.value.trim(); if (HEX.test(v) && v.length === 7) seletor.value = v; seletor.classList.toggle('vazio', !HEX.test(v)); };
@@ -1940,7 +1940,7 @@ async function abrirFolhaCliente(cliente, { aoFechar = carregarPainel } = {}) {
       const familias = fontes.map((f) => f.familia);
       const opcoes = ['', ...familias, ...(atual && !familias.includes(atual) ? [atual] : [])];
       linha.innerHTML = `<label>${rotulo}</label><select data-grupo="tipografia" data-chave="${chave}">${opcoes
-        .map((o) => `<option value="${o.replace(/"/g, '&quot;')}">${o ? (familias.includes(o) ? o : `${o} (não instalada)`) : '— nenhuma —'}</option>`)
+        .map((o) => `<option value="${escaparTexto(o)}">${o ? (familias.includes(o) ? escaparTexto(o) : `${escaparTexto(o)} (não instalada)`) : '— nenhuma —'}</option>`)
         .join('')}</select>`;
       const sel = linha.querySelector('select');
       sel.value = atual;
@@ -1980,7 +1980,7 @@ async function abrirFolhaCliente(cliente, { aoFechar = carregarPainel } = {}) {
       for (const [chave, valor] of pares) {
         const linha = document.createElement('div');
         linha.className = 'linha-token';
-        linha.innerHTML = `<label>${chave}</label><input type="text" data-grupo="${grupo}" data-chave="${chave}" /><span></span>`;
+        linha.innerHTML = `<label>${escaparTexto(chave)}</label><input type="text" data-grupo="${grupo}" data-chave="${escaparTexto(chave)}" /><span></span>`;
         linha.querySelector('input').value = valor;
         alvo.append(linha);
       }
@@ -2242,7 +2242,7 @@ async function abrirFolhaModelo(codigoExistente) {
     </div>`;
 
   caixa.innerHTML = `
-    <h3>${atual ? 'Ajustar ' + atual.nome : 'Modelo novo de capa'}</h3>
+    <h3>${atual ? 'Ajustar ' + escaparTexto(atual.nome) : 'Modelo novo de capa'}</h3>
     <div class="subtitulo">Cada escolha muda a arte. A prévia à direita usa a
       identidade do cliente em foco e atualiza a cada clique.</div>
 

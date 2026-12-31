@@ -907,7 +907,7 @@ canal('gerar', async ({ slug, modelo: codigo, valores, foto, efeitos, data, offs
   // a tarefa no nome: a peça de outra demanda, no mesmo modelo e dia, não escreve por cima desta
   const saida = path.join(
     PASTA_SAIDA,
-    `${slug}-${modelo.codigo}-${quando}${tarefa && /^[a-z0-9]+$/i.test(String(tarefa)) ? `-${tarefa}` : ''}.png`,
+    `${slug}-${modelo.codigo}-${quando}${tarefa ? `-${require('../core/pastas.js').nomeDaTarefa(tarefa)}` : ''}.png`,
   );
   const r = await render.renderizar({ html, largura: modelo.largura, altura: modelo.altura, saida });
 
@@ -962,7 +962,7 @@ canal('gerar-carrossel', async ({ slug, modelo: codigo, quadros, foto, efeitos, 
   // 🔴 A tarefa entra no grupo e no nome do PNG (08/10/2026): duas demandas do mesmo cliente, no
   // mesmo modelo e na mesma data eram UM grupo e os mesmos arquivos — gerar a segunda escrevia por
   // cima dos PNGs da primeira, e enviar misturava os cards das duas.
-  const daTarefa = tarefa && /^[a-z0-9]+$/i.test(String(tarefa)) ? `-${tarefa}` : '';
+  const daTarefa = tarefa ? `-${require('../core/pastas.js').nomeDaTarefa(tarefa)}` : '';
   const grupo = `${slug}-${modelo.codigo}-${quando}${daTarefa}`;
   const feitos = [];
   const avisos = [];

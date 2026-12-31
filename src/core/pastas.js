@@ -30,4 +30,7 @@ const dados = (...p) => path.join(raiz(), 'dados', ...p);
 const saida = (...p) => path.join(process.env.GERADOR_SAIDA || path.join(raiz(), 'saida'), ...p);
 const templates = (...p) => path.join(process.env.GERADOR_TEMPLATES || path.join(raiz(), 'templates'), ...p);
 
-module.exports = { raiz, dados, saida, templates, modelosDeFabrica };
+/** A tarefa como parte do nome de um arquivo: a do app de Design é `ad:espaço:id`, e o Windows não aceita ":". */
+const nomeDaTarefa = (tarefa) => String(tarefa).replace(/[^\w-]+/g, '-');
+
+module.exports = { nomeDaTarefa, raiz, dados, saida, templates, modelosDeFabrica };

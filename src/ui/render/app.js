@@ -285,7 +285,7 @@ function desenharSeletorDeModelos() {
       const dele = estado.modelos.filter((m) => (m.tipo || 'capa') === tipo && serveAoCliente(m))
         .sort((a, b) => (b.dono === estado.slug) - (a.dono === estado.slug));
       if (!dele.length) return '';
-      const itens = dele.map((m) => `<option value="${m.codigo}">${m.dono ? '★ ' : ''}${m.nome} · ${m.largura}×${m.altura}</option>`).join('');
+      const itens = dele.map((m) => `<option value="${escaparHtml(m.codigo)}">${m.dono ? '★ ' : ''}${escaparHtml(m.nome)} · ${m.largura}×${m.altura}</option>`).join('');
       return `<optgroup label="${rotulo}">${itens}</optgroup>`;
     })
     .join('');
@@ -319,7 +319,7 @@ async function iniciarEstudio({ slug, modelo, tarefa, preenchido } = {}) {
 
   for (const c of clientes) espacoDosClientes.set(c.slug, c.espaco || 'principal');
   $('cliente').innerHTML = clientes
-    .map((c) => `<option value="${c.slug}">${c.nome}</option>`)
+    .map((c) => `<option value="${escaparHtml(c.slug)}">${escaparHtml(c.nome)}</option>`)
     .join('');
   estado.slug = clientes.some((c) => c.slug === slug) ? slug : clientes[0].slug;
   $('cliente').value = estado.slug;
@@ -5331,7 +5331,7 @@ async function desenharCoresDasFormas() {
     linha.className = 'linha-cor';
     linha.dataset.forma = f.id;
     const k = 26 / Math.max(f.arte.largura, f.arte.altura);
-    linha.innerHTML = `<span class="mini-forma" title="onde fica na arte"><i style="left:${Math.max(0, f.x * k)}px;top:${Math.max(0, f.y * k)}px;width:${Math.max(2, f.largura * k)}px;height:${Math.max(2, f.altura * k)}px"></i></span><span>${f.tipo && f.tipo !== 'retangulo' ? (f.tipo === 'texto' ? 'T ' : '') : ''}${f.rotulo}</span>`;
+    linha.innerHTML = `<span class="mini-forma" title="onde fica na arte"><i style="left:${Math.max(0, f.x * k)}px;top:${Math.max(0, f.y * k)}px;width:${Math.max(2, f.largura * k)}px;height:${Math.max(2, f.altura * k)}px"></i></span><span>${f.tipo && f.tipo !== 'retangulo' ? (f.tipo === 'texto' ? 'T ' : '') : ''}${escaparHtml(f.rotulo)}</span>`;
     const atual = estado.coresElementos[f.id] || '';
     const escolher = (cor) => {
       agendarRascunho();
@@ -5404,7 +5404,7 @@ function desenharCoresDaMarca(alvo, paleta) {
     linha.className = 'linha-cor';
     linha.dataset.token = token;
     const atual = estado.cores[token];
-    linha.innerHTML = `<span>${NOME_DA_COR_DA_MARCA[token] || token}</span>`;
+    linha.innerHTML = `<span>${escaparHtml(NOME_DA_COR_DA_MARCA[token] || token)}</span>`;
     const escolher = (cor) => {
       agendarRascunho();
       if (cor) estado.cores[token] = cor; else delete estado.cores[token];
@@ -7158,7 +7158,7 @@ async function abrirFolhaMaterial(link, demanda, { titulo = 'Material da tarefa'
   folha.className = 'folha';
   const caixa = document.createElement('div');
   caixa.className = 'caixa mat-caixa';
-  caixa.innerHTML = `<h3>${titulo}</h3><div class="subtitulo" id="matInfo">lendo o Drive…</div>
+  caixa.innerHTML = `<h3>${escaparHtml(titulo)}</h3><div class="subtitulo" id="matInfo">lendo o Drive…</div>
     <div id="matCorpo"></div><div class="rodape"><button id="matDrive">Abrir a pasta no Drive ↗</button><button id="matFechar">Fechar</button></div>`;
   folha.append(caixa);
   document.body.append(folha);
@@ -7291,7 +7291,7 @@ async function abrirFolhaMaterial(link, demanda, { titulo = 'Material da tarefa'
     barra.append(chip(`Nesta demanda (${estado.bandeja.length})`, 'bandeja', 'Só as que você separou com B'));
     const sel = document.createElement('select');
     sel.className = 'mat-etiqueta';
-    sel.innerHTML = '<option value="">todas as etiquetas</option>' + ETIQUETAS_DE_FOTO.map((e) => `<option value="${e.id}">${e.nome}</option>`).join('');
+    sel.innerHTML = '<option value="">todas as etiquetas</option>' + ETIQUETAS_DE_FOTO.map((e) => `<option value="${e.id}">${escaparHtml(e.nome)}</option>`).join('');
     sel.value = filtro.etiqueta;
     sel.onchange = () => { filtro.etiqueta = sel.value; grade(); };
     const conta = document.createElement('span');
@@ -7366,7 +7366,7 @@ async function abrirFolhaMaterial(link, demanda, { titulo = 'Material da tarefa'
       const t = document.createElement('button');
       t.className = 'mat-mini';
       t.title = `${f.nome} — clique para tirar`;
-      t.innerHTML = f.miniatura ? `<img src="${f.miniatura}" alt="">` : '·';
+      t.innerHTML = f.miniatura ? `<img src="${escaparHtml(f.miniatura)}" alt="">` : '·';
       t.onclick = () => { estado.bandeja = estado.bandeja.filter((x) => x.id !== f.id); grade(); };
       b.append(t);
     }
@@ -8444,11 +8444,11 @@ function desenharDemandasDoEstudio() {
     const data = c.dataPostagem ? `${c.dataPostagem.slice(8, 10)}/${c.dataPostagem.slice(5, 7)}` : 'sem data';
     // O tipo e a data identificam a demanda; o TEXTO da arte confirma que é esta.
     b.innerHTML =
-      `<b>${data} · ${TIPO_CURTO[c.tipo] || c.tipo} · ${c.status}` +
-      `${minhas ? '' : ' · ' + (c.responsaveis?.[0] || 'sem responsável')}` +
+      `<b>${data} · ${escaparHtml(TIPO_CURTO[c.tipo] || c.tipo)} · ${escaparHtml(c.status)}` +
+      `${minhas ? '' : ' · ' + escaparHtml(c.responsaveis?.[0] || 'sem responsável')}` +
       `${c.slug ? '' : ' · cliente não cadastrado'}${c.temModelo === false ? ' · sem modelo deste tipo' : ''}</b>` +
-      `${c.cliente || c.nome}` +
-      (c.titulo ? `<i>“${c.titulo.slice(0, 58)}${c.titulo.length > 58 ? '…' : ''}”</i>` : '');
+      escaparHtml(c.cliente || c.nome) +
+      (c.titulo ? `<i>“${escaparHtml(c.titulo.slice(0, 58))}${c.titulo.length > 58 ? '…' : ''}”</i>` : '');
     b.onclick = () => {
       $('tarefa').value = c.id;
       void puxarDemanda(c.id);

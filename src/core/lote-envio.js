@@ -249,7 +249,7 @@ async function enviarLote({ loteId, avisar = false, falhas = false, so = null },
   function registrarDaPrevia(dem, ctx, data) {
     const { estado, modelo, cliente, carrossel } = ctx;
     const quando = data || d.hoje();
-    const daTarefa = /^[a-z0-9]+$/i.test(String(dem.tarefa)) ? `-${dem.tarefa}` : '';
+    const daTarefa = `-${require('./pastas.js').nomeDaTarefa(dem.tarefa)}`;
     const grupo = carrossel ? `${cliente.slug}-${modelo.codigo}-${quando}${daTarefa}` : null;
     const origem = dem.revisao.arquivos.map((a) => a.caminho);
     const pasta = d.pastaSaida();
