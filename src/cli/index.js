@@ -143,7 +143,7 @@ function cmdEspacos(o) {
   }
   if (o.configurar) {
     const e = espacos.configurar(texto(o.configurar), { drive: o.drive === undefined ? undefined : texto(o.drive) });
-    return console.log(`  ✓ ${e.nome}: Drive ${e.drive?.pasta || 'falta configurar'} · ClickUp ${e.clickup ? 'sim' : 'não'}`);
+    return console.log(`  ✓ ${e.nome}: Drive ${e.drive?.pasta || 'falta configurar'} · ClickUp ${e.clickup && clickup.ligado() ? 'sim' : 'não'}`);
   }
   if (o.cliente) {
     const r = espacos.moverCliente(texto(o.cliente), para);
@@ -167,7 +167,7 @@ function cmdEspacos(o) {
   const gerais = modelos.filter((m) => !m.dono && espacos.alcanceDe(m) === espacos.TODOS).length;
   if (o.json) return console.log(JSON.stringify({ espacos: comAlcance, modelosDeTodos: gerais }, null, 2));
   console.log('\n  Espaços:');
-  for (const e of comAlcance) console.log(`    ${e.nome.padEnd(26)} ${e.slug.padEnd(18)} ${String(e.clientes).padStart(3)} cliente(s)  ${String(e.modelos).padStart(3)} modelo(s) só dele  · ClickUp ${e.clickup ? 'sim' : 'não'} · Drive ${e.drive?.pasta ? (e.clickup ? 'pasta de cada cliente' : 'pasta do espaço') : 'falta configurar'}`);
+  for (const e of comAlcance) console.log(`    ${e.nome.padEnd(26)} ${e.slug.padEnd(18)} ${String(e.clientes).padStart(3)} cliente(s)  ${String(e.modelos).padStart(3)} modelo(s) só dele  · ClickUp ${e.clickup && clickup.ligado() ? 'sim' : 'não'} · Drive ${e.drive?.pasta ? (e.clickup ? 'pasta de cada cliente' : 'pasta do espaço') : 'falta configurar'}`);
   console.log(`\n  Modelos de todos os espaços: ${gerais}\n`);
 }
 
@@ -1067,6 +1067,17 @@ function filtrosDaLista(o) {
   return { cliente: valorDe(o.cliente), ate, tipo: valorDe(o.tipo) };
 }
 
+/** As demandas do espaço principal, de onde ele as lê: a pasta do Cadu, se houver, ou o ClickUp. */
+async function demandasDaFonte(filtros, deps = {}) {
+  const cadu = !deps.minhasDemandas && require('../core/espacos.js').fonteDasDemandas('principal') === 'cadu';
+  try {
+    return await require('../core/demandas.js').demandasAbertas({ forcar: true, ...filtros },
+      cadu ? { ...deps, minhasDemandas: () => require('../core/demandas-do-design.js').listar('principal') } : deps);
+  } catch (e) {
+    throw cadu ? e : new Error(fraseDaFalhaDoClickUp(e));
+  }
+}
+
 /**
  * `demandas [--cliente <slug>] [--ate AAAA-MM-DD] [--tipo carrossel] [--json]` — as demandas abertas
  * dele (as 5 listas do painel), com o cliente casado e se o gerador tem modelo do tipo.
@@ -1075,13 +1086,14 @@ async function cmdDemandas(o, deps = {}) {
   const filtros = filtrosDaLista(o);
   let r;
   try {
-    r = await require('../core/demandas.js').demandasAbertas({ forcar: true, ...filtros }, deps);
+    r = await demandasDaFonte(filtros, deps);
   } catch (e) {
-    console.error(`erro: ${fraseDaFalhaDoClickUp(e)}`);
+    console.error(`erro: ${e.message}`);
     process.exitCode = 1;
     return;
   }
   if (o.json) return console.log(JSON.stringify(r.demandas, null, 2));
+  if (!r.demandas.length && !deps.minhasDemandas && !require('../core/espacos.js').fonteDasDemandas('principal')) return console.log('\n  Nenhuma ferramenta de tarefas ligada (é opcional). Para criar uma peça:  gerar <cliente> --headline "..."\n');
   console.log(`\n  ${r.demandas.length} demanda(s) aberta(s)${filtros.cliente ? ` · ${filtros.cliente}` : ''}${filtros.ate ? ` · até ${filtros.ate}` : ''}${filtros.tipo ? ` · ${filtros.tipo}` : ''}`);
   for (const x of r.demandas) {
     const marcas = [x.bloqueada ? `⏸ ${x.status}` : x.status, x.slug ? null : '⚠ cliente não cadastrado', x.temModelo ? null : 'sem modelo'].filter(Boolean).join(' · ');
@@ -1171,10 +1183,10 @@ async function cmdLote(resto, o, deps = {}) {
       return;
     }
     try {
-      const r = await require('../core/demandas.js').demandasAbertas({ forcar: true, ...filtros }, deps.lista || {});
+      const r = await demandasDaFonte(filtros, deps.lista || {});
       tarefas = r.demandas.map((x) => x.id);
     } catch (e) {
-      console.error(`erro: ${fraseDaFalhaDoClickUp(e)}`);
+      console.error(`erro: ${e.message}`);
       process.exitCode = 1;
       return;
     }

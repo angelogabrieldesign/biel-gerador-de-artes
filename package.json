@@ -10,6 +10,8 @@
   "type": "commonjs",
   "scripts": {
     "test": "node --require ./test/_isolar.js --test",
+    "test:painel-muro": "node testes-navegador/qa-painel-muro.js",
+    "test:estudio-muro": "node testes-navegador/qa-estudio-muro.js",
     "cli": "node src/cli/index.js",
     "dev": "electron .",
     "empacotar:windows": "node scripts/empacotar-windows.js",

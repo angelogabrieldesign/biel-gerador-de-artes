@@ -1,12 +1,13 @@
 'use strict';
 
 /**
- * As demandas que vêm do APP-DESIGN (Story 10.5, 23/10/2026). Pedido dele: "as demandas do loja e
+ * As demandas que vêm do CADU, o app-design (Story 10.5, 23/10/2026). Pedido dele: "as demandas do loja e
  * do autor designer vem do app do design que e onde vai ser cadastrado!".
  *
  * Os apps não leem a base um do outro (a regra de 20/10/2026). A ponte é de um sentido só, por uma pasta
  * do Drive: o app-design publica cada peça do calendário como um arquivo `<id>.json` na "pasta das
- * demandas" do espaço, e o Biel só lê. O contrato é o que `validar` confere, aqui embaixo.
+ * demandas" do espaço, e o Biel só lê. O formato está em `docs/PASTA-DE-DEMANDAS.md`
+ * e é conferido por `validar`, aqui embaixo.
  *
  * A demanda vira o MESMO objeto de `clickup.lerDemanda`. O id é `ad:<espaço>:<id>`, e é por ele que o
  * `clickup.lerDemanda` desvia para cá — o estúdio, as opções, o material e o lote não mudam.
@@ -15,7 +16,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+// o Cadu grava `angeloia-demanda` (o nome antigo do Biel); `biel-demanda` é o de quem grava os próprios arquivos
 const CONTRATO = 'biel-demanda';
+const CONTRATOS = new Set([CONTRATO, 'angeloia-demanda']);
 const VERSAO = 1;
 const PREFIXO = 'ad:';
 const TIPOS = new Set(['capa', 'estatico', 'carrossel', 'story']);
@@ -43,7 +46,7 @@ const texto = (v, max = 4000) => (typeof v === 'string' ? v.replace(/\r\n/g, '\n
  */
 function validar(j) {
   if (!j || typeof j !== 'object') throw new Error('não é um JSON de demanda');
-  if (j.contrato !== CONTRATO) throw new Error(`contrato "${j.contrato}" — o Biel lê "${CONTRATO}"`);
+  if (!CONTRATOS.has(j.contrato)) throw new Error(`contrato "${j.contrato}" — o Biel lê "${CONTRATO}"`);
   if (Number(j.versao) !== VERSAO) throw new Error(`versão ${j.versao} do contrato — este Biel lê a ${VERSAO} (atualize o app)`);
   if (!ID_OK.test(String(j.id || ''))) throw new Error('id inválido (letras, números, "-" e "_", até 80)');
   const tipo = String(j.tipo || '').toLowerCase();
@@ -129,9 +132,9 @@ function paraDemanda(v, espaco) {
     referencia: v.referencia || null,
     legenda: v.legenda || null,
     ladoALado: null,
-    fotosDaPasta: arte?.pasta ? { ...arte.pasta, linha: 'FOTO: pasta (briefing)' } : v.fotosPasta ? { ...v.fotosPasta, linha: 'fotos da pasta (app-design)' } : null,
+    fotosDaPasta: arte?.pasta ? { ...arte.pasta, linha: 'FOTO: pasta (briefing)' } : v.fotosPasta ? { ...v.fotosPasta, linha: 'fotos da pasta (Cadu)' } : null,
     foto: arte?.fotoDaCapa ? { fileId: arte.fotoDaCapa, url: `https://drive.google.com/file/d/${arte.fotoDaCapa}/view`, de: 'FOTO: do briefing' }
-      : v.foto?.fileId ? { fileId: v.foto.fileId, url: v.foto.url, de: 'app-design' } : null,
+      : v.foto?.fileId ? { fileId: v.foto.fileId, url: v.foto.url, de: 'Cadu' } : null,
     responsaveis: [],
   };
 }
@@ -156,7 +159,7 @@ function depsPadrao(espaco) {
 function pastaDasDemandas(d, espaco) {
   const e = d.espaco(espaco);
   if (!e) throw new Error(`o espaço "${espaco}" não existe`);
-  if (!e.demandas?.pasta) throw new Error(`o espaço "${e.nome}" ainda não tem a pasta das demandas do app-design — no alto do painel, clique no espaço → "Editar espaços"`);
+  if (!e.demandas?.pasta) throw new Error(`o espaço "${e.nome}" ainda não tem a pasta de demandas do Cadu — no alto do painel, clique no espaço → "Editar espaços"`);
   return e.demandas.pasta;
 }
 
@@ -204,11 +207,11 @@ async function listar(espaco, deps = {}) {
 /** Uma demanda inteira, pelo id `ad:<espaço>:<id>` — o desvio do `clickup.lerDemanda`. */
 async function lerDemanda(entrada, deps = {}) {
   const alvo = lerId(entrada);
-  if (!alvo) throw new Error(`"${entrada}" não é uma demanda do app-design`);
+  if (!alvo) throw new Error(`"${entrada}" não é uma demanda do Cadu`);
   const d = { ...depsPadrao(alvo.espaco), ...deps };
   const pasta = pastaDasDemandas(d, alvo.espaco);
   const f = d.listarPasta(pasta).filter(ehJson).find((x) => x.name === `${alvo.id}.json`);
-  if (!f) throw new Error(`a demanda "${alvo.id}" não está mais na pasta do app-design (foi apagada ou renomeada)`);
+  if (!f) throw new Error(`a demanda "${alvo.id}" não está mais na pasta de demandas (foi apagada ou renomeada)`);
   return paraDemanda(lerArquivo(d, alvo.espaco, f), alvo.espaco);
 }
 

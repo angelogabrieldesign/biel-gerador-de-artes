@@ -87,6 +87,7 @@ contextBridge.exposeInMainWorld('gerador', {
   capasAbertas: (opcoes) => chamar('capas-abertas', opcoes),
   opcoes: (pedido) => chamar('opcoes', pedido),
   cronometro: () => chamar('cronometro'),
+  fonteDasDemandas: (espaco) => chamar('fonte-das-demandas', espaco),
   minhasDemandas: (pedido) => chamar('minhas-demandas', pedido),
   pesosDaMarca: (slug) => chamar('pesos-da-marca', slug),
   baixarPesos: (familia) => chamar('baixar-pesos', familia),

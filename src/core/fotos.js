@@ -549,7 +549,7 @@ function medirComSips(arquivo) {
  */
 function daDemanda(tarefaId, fileId, nome) {
   const drive = require('./drive.js');
-  const pasta = require('./pastas.js').dados('demandas', String(tarefaId));
+  const pasta = require('./pastas.js').dados('demandas', require('./pastas.js').nomeDaTarefa(tarefaId));
   // 🔴 O id do Drive entra no nome (08/10/2026, QA): dois "antes.jpg" de subpastas diferentes, ou o
   // "IMG_0001.jpg" de dois clientes na pasta "sem-tarefa", eram o MESMO arquivo aqui — o segundo
   // pedido recebia a foto do primeiro.

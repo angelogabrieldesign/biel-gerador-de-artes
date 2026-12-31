@@ -37,6 +37,15 @@ Se faltar fonte, o app diz qual: instale no computador (ou use `npm run cli -- f
 
 ## 3. Integrações (só se a pessoa quiser)
 
+**Nenhuma ferramenta de tarefas é obrigatória.** Sem nenhuma, a pessoa cria a peça e escreve ou cola o
+texto. Pergunte antes como ela organiza o trabalho, e não ligue nada que ela não use.
+
+- **Cadu** (o app de projetos da mesma família): siga `docs/PASTA-DE-DEMANDAS.md`. As demandas chegam
+  por uma pasta do Google Drive, então os dois apps precisam do login do Google.
+- **Trello, Notion ou outra:** não há ligação pronta, e não diga que há. O caminho mais curto é um
+  script seu que grave um arquivo por demanda no formato de `docs/PASTA-DE-DEMANDAS.md`; quem lê e
+  confere é `src/core/demandas-do-design.js` (função `validar`). Para trocar a origem da lista, veja
+  `fonteDasDemandas` em `src/core/espacos.js` e o canal `minhas-demandas` em `src/ui/main.js`.
 - **Figma:** token pessoal em ⚙ Ajustes.
 - **ClickUp:** a chave (começa com `pk_`) em ⚙ Ajustes. As listas onde estão as demandas vão em
   `GERADOR_CLICKUP_LISTAS`, um JSON `{"<id da lista>": "<nome>"}`. O campo de quem revisa a copy, em

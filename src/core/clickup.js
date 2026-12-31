@@ -26,6 +26,9 @@ const BASE = 'https://api.clickup.com/api/v2';
 /**
  * O token é colado em ⚙ Ajustes (ou vem do outro computador). A ordem mora em ajustes.js.
  */
+/** Há chave do ClickUp? Sem ela o app nem tenta: a integração é opcional. */
+const ligado = () => !!require('./ajustes.js').chave('clickup');
+
 function token() {
   // ambiente de teste → colada em ⚙ Ajustes (ou vinda do outro computador)
   const t = require('./ajustes.js').chave('clickup');
@@ -1040,6 +1043,7 @@ module.exports = { token,
   textoDaArte,
   demandaDaTarefa,
   minhasDemandas,
+  ligado,
   esquecerDemandas,
   STATUS_APOS_ENVIO,
   euMesmo,

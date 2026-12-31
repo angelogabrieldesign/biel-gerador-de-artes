@@ -24,7 +24,9 @@ Não tem servidor, conta nem assinatura. Os dados dos seus clientes ficam na sua
 - **Opções com uma frase:** escreva uma frase e veja a peça pronta em cada modelo.
 - **Conferência antes de enviar:** texto que não coube, fonte trocada, foto cortada.
 - **Lote:** prepara até 20 demandas de uma vez, você revisa uma por uma.
-- **Demandas do ClickUp e envio ao Google Drive (opcionais):** cada um liga a conta dele.
+- **Sem ferramenta obrigatória:** crie a peça e escreva ou cole o texto. Se quiser ver as suas demandas
+  dentro do app, ligue o [Cadu](https://github.com/angelogabrieldesign/cadu-local-first) ou o ClickUp.
+- **Envio ao Google Drive (opcional):** você liga a sua conta.
 
 ## Requisitos
 
@@ -61,6 +63,7 @@ nos seus dados. Para mudar a pasta: `GERADOR_RAIZ_DADOS`.
 | Integração | Para quê | Como ligar |
 |---|---|---|
 | Figma | ler a marca e os modelos de um frame | cole o seu token em ⚙ Ajustes |
+| Cadu | trazer as demandas do seu calendário | a pasta do Drive que o Cadu cria, em **Editar espaços**; o passo a passo está em [docs/PASTA-DE-DEMANDAS.md](docs/PASTA-DE-DEMANDAS.md) |
 | ClickUp | trazer as demandas | a sua chave em ⚙ Ajustes; as listas em `GERADOR_CLICKUP_LISTAS` (veja o guia) |
 | Google Drive | enviar a peça para a pasta do cliente | ⚙ Ajustes → Conectar ao Google Drive, com o seu cliente OAuth; em **Editar espaços**, a pasta onde ficam os seus clientes |
 | Geradores de imagem | melhorar e gerar imagem | a sua chave em ⚙ Ajustes |
@@ -81,6 +84,9 @@ npm run empacotar:windows            # gera o zip para Windows (rode num Mac)
 - **Remover o fundo da foto, na própria tela,** usa uma biblioteca AGPL-3.0 que não vem junto.
   Quem quiser roda `npm install @imgly/background-removal && npm run vendor:remover-fundo` e aceita
   a licença dela. O recorte pelo BiRefNet (baixado na primeira vez) continua funcionando.
+- **Trello, Notion e outras ferramentas não têm ligação pronta.** Cole o texto na peça ou peça à sua IA
+  para adaptar: qualquer programa que grave os arquivos descritos em
+  [docs/PASTA-DE-DEMANDAS.md](docs/PASTA-DE-DEMANDAS.md) aparece na lista.
 - O fluxo do ClickUp segue um jeito de trabalhar: nomes de tarefa como `DD/MM Tipo | Cliente`. Para
   outro jeito, peça à sua IA para adaptar `src/core/clickup.js`.
 - As fontes pagas dos seus clientes não vêm junto: o app avisa qual falta e você instala.

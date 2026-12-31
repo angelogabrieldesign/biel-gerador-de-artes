@@ -26,8 +26,8 @@
  * - **Drive:** o espaço principal entrega na estrutura dos clientes (`drive.resolverDestino`). Os outros entregam
  *   na pasta configurada no espaço (`drive.pasta`), em "<data> <título>" — a mesma convenção do app
  *   loja, que já baixa as artes de lá. Sem pasta configurada, o envio para e diz onde configurar.
- * - **Demandas** (Story 10.5): o espaço principal, do ClickUp; os outros, da pasta que o app-design publica
- *   (`demandas.pasta`, ver `demandas-do-design.js`).
+ * - **Demandas:** todas opcionais (ver `fonteDasDemandas`). Com a pasta que o Cadu publica (`demandas.pasta`), vêm
+ *   dela, em qualquer espaço; sem ela, o espaço principal lê o ClickUp, se houver chave.
  */
 
 const fs = require('node:fs');
@@ -157,9 +157,8 @@ function pastaDoLink(link) {
 function configurar(slug, { drive, demandas } = {}) {
   const e = exigir(slug);
   const novo = { ...e };
-  // a pasta das demandas do app-design (Story 10.5): o espaço principal usa o ClickUp
+  // a pasta de demandas do Cadu (Story 10.5). No espaço principal, com ela as demandas vêm da pasta, não do ClickUp
   if (demandas !== undefined) {
-    if (e.slug === PADRAO && demandas) throw new Error('as demandas do espaço principal vêm do ClickUp — a pasta do app-design é dos outros espaços');
     const pasta = pastaDoLink(demandas);
     novo.demandas = pasta ? { pasta } : null;
   }
@@ -193,6 +192,12 @@ function definirCapa(slug, caminho) {
 
 /** O espaço usa o ClickUp (demandas, comentário e status no envio)? Só o espaço principal. */
 const usaClickup = (slugEspaco) => (slugEspaco || PADRAO) === PADRAO;
+
+/** De onde vêm as demandas do espaço: 'cadu' (a pasta), 'clickup' (só no principal, com a chave) ou null: nenhuma. */
+function fonteDasDemandas(slugEspaco) {
+  if (porSlug(slugEspaco || PADRAO)?.demandas?.pasta) return 'cadu';
+  return usaClickup(slugEspaco) && require('./clickup.js').ligado() ? 'clickup' : null;
+}
 
 
 /** Apaga o espaço vazio. Com cliente dentro, recusa: o cliente não fica sem espaço. O espaço principal não sai. */
@@ -242,4 +247,4 @@ function exigirAlcance(valor) {
 
 const rotuloDoAlcance = (a) => (a === TODOS ? 'todos os espaços' : `espaço ${porSlug(a)?.nome || a}`);
 
-module.exports = { definirCapa, configurar, pastaDoLink, usaClickup, PADRAO, TODOS, PASTA, listar, porSlug, exigir, criar, renomear, remover, doCliente, moverCliente, clientesDo, alcanceDe, serve, exigirAlcance, rotuloDoAlcance, slugDoNome };
+module.exports = { definirCapa, configurar, pastaDoLink, usaClickup, fonteDasDemandas, PADRAO, TODOS, PASTA, listar, porSlug, exigir, criar, renomear, remover, doCliente, moverCliente, clientesDo, alcanceDe, serve, exigirAlcance, rotuloDoAlcance, slugDoNome };

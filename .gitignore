@@ -23,6 +23,8 @@
 *.woff2
 # Exceção: a Montserrat da TELA do app (OFL, livre para distribuir) — não é fonte de cliente.
 !src/ui/render/fontes/montserrat-*.woff2
+!src/ui/render/fontes/unbounded-*.woff2
+!src/ui/render/fontes/figtree-*.woff2
 # as duas fontes dos testes (Figtree e Kanit, OFL; licença em test/fixtures/OFL.txt)
 !test/fixtures/fonte-figtree-700.ttf
 !test/fixtures/fonte-kanit-thin.ttf

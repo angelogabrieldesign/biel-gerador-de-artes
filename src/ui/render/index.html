@@ -1017,6 +1017,9 @@
   .ee-form button { font-size: 12px; padding: 7px 12px; }
   .ee-grade.editando .ee-cartao:not(.novo) { border-style: dashed; }
   .ee-form .ee-rot { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #a9a9ae; }
+  .ee-form .ee-rot small { font-size: 11px; line-height: 1.4; }
+  .sem-ferramenta { padding: 4px 2px; font-size: 13px; line-height: 1.5; }
+  .sem-ferramenta p { margin: 6px 0 12px; }
   .ee-form .ee-erro { color: #ff9c97; font-size: 12px; }
   .entrada-espaco .ee-rodape { margin-top: 22px; display: flex; gap: 10px; align-items: center; color: #a9a9ae; font-size: 12px; }
   .entrada-espaco .ee-rodape button { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.16); color: #fff; font-size: 12px; padding: 7px 14px; }
@@ -1129,6 +1132,7 @@
   .ed-numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .ed-numeros label { margin: 0; font-size: 11px; }
 </style>
+<link rel="stylesheet" href="muro.css" />
 </head>
 <body class="no-painel">
 
@@ -1136,44 +1140,74 @@
 <div class="entrada-espaco escondido" id="entradaEspaco" role="dialog" aria-labelledby="eeTitulo">
   <canvas class="topografia" aria-hidden="true"></canvas>
   <div class="ee-miolo">
-    <div class="marca-app">Biel</div>
+    <span class="ee-biel" data-biel></span>
     <h1 id="eeTitulo">Em qual espaço?</h1>
     <div class="sub">Cada espaço tem os clientes, os modelos e as peças dele. Dá para trocar depois, no alto do painel.</div>
     <div class="ee-grade" id="eeGrade"></div>
-    <div class="ee-rodape"><button id="eeFechar" class="escondido">Voltar ao painel</button><button id="eeEditar" title="Renomear, trocar a cor ou apagar um espaço">Editar espaços</button><span id="eeDica">Enter abre o último espaço.</span></div>
+    <div class="ee-rodape"><button id="eeEntrar" class="acao escondido">Entrar</button><button id="eeFechar" class="escondido">Voltar ao painel</button><button id="eeEditar" title="Renomear, trocar a cor ou apagar um espaço">Editar espaços</button><span id="eeDica">Enter abre o último espaço.</span></div>
   </div>
 </div>
 
-<div id="painel">
-  <div class="cabeca heroi">
-    <canvas class="topografia" aria-hidden="true"></canvas>
-    <div>
-      <button id="btEspaco" class="bt-espaco" title="Trocar de espaço"><i id="btEspacoCor"></i><span id="btEspacoNome">Principal</span> ⇅</button>
-      <div class="marca-app">Biel</div>
-      <h1>Gerador de Artes</h1>
-      <div class="sub" id="painelSub">carregando…</div>
-      <div class="traco"></div>
-    </div>
+<!-- O painel no visual Muro (etapa 1, 24/12/2026). Todo id de antes continua aqui, com o mesmo papel:
+     os scripts ligam os botões pelo id ao carregar, e os testes de tela também. -->
+<div id="painel" data-vista="inicio">
+  <header class="muro-topo">
+    <span class="biel " style="width:40px" role="img" aria-label="biel parado"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -18 128 138"><g class="corpo"><g class="solto"><circle cx="93" cy="-4" r="3.5" fill="#63d18b"/><circle cx="103" cy="-9" r="4" fill="#63d18b"/><circle cx="104" cy="1" r="4" fill="#63d18b"/><circle cx="115" cy="-14" r="4.5" fill="#1fae55"/><circle cx="117" cy="-4" r="4.5" fill="#1fae55"/><circle cx="115" cy="6" r="4.5" fill="#1fae55"/></g><path fill="#fff" stroke="#ff6fb5" stroke-width="3" d="M50-12h18q5 0 5 5v0h9q3 0 3 3t-3 3h-9v9H45V-7q0-5 5-5z"/><path fill="#ffb3d8" d="M12 32C12 15 27 6 45 6h30c18 0 33 9 33 26z"/><path fill="#ff6fb5" d="M12 30h96v74q0 12-12 12H24q-12 0-12-12z"/><path fill="#121214" stroke="#fff" stroke-width="6" d="M24 40h72q14 0 14 14v5q0 14-14 14H60q-4 0-4 4v9a10 10 0 0 1-20 0v-9q0-4-4-4h-8Q10 73 10 59v-5q0-14 14-14z"/><g class="olhos" fill="#fff"><rect x="38" y="48.5" width="9" height="14" rx="4.5"/><rect x="73" y="48.5" width="9" height="14" rx="4.5"/></g></g></svg></span><svg class="nome" width="49" height="24" viewBox="0 0 49 24" role="img" aria-label="biel"><g fill="#fff" transform="translate(0 22.3) scale(0.024 -0.024)"><path transform="translate(0 0)" d="M53 770H278V415L250 358V203L278 151V0H53ZM208 286Q220 379 261 447Q302 515 366 553Q430 590 510 590Q595 590 658 552Q721 514 757 446Q793 377 793 286Q793 196 757 127Q721 59 658 21Q595 -17 510 -17Q429 -17 365 21Q302 58 261 127Q221 195 208 286ZM565 286Q565 325 549 355Q534 385 505 402Q477 419 440 419Q402 419 368 402Q333 385 308 355Q282 325 269 286Q282 248 308 218Q333 188 368 171Q402 154 440 154Q477 154 505 171Q534 188 549 218Q565 248 565 286Z"/><path transform="translate(777.0 0)" d="M53 583 165 560 278 583V0H53ZM166 622Q107 622 72 651Q36 680 36 729Q36 778 72 807Q107 835 166 835Q224 835 259 807Q294 778 294 729Q294 680 259 651Q224 622 166 622Z"/><path transform="translate(1063.0 0)" d="M394 -17Q289 -17 206 21Q123 59 76 128Q28 197 28 289Q28 379 74 447Q120 514 200 552Q280 590 381 590Q485 590 558 546Q632 501 672 420Q711 339 711 228H211V354H583L518 310Q514 350 498 378Q481 406 454 421Q426 435 389 435Q347 435 317 419Q287 402 271 373Q255 344 255 307Q255 255 278 219Q302 184 348 165Q394 146 463 146Q527 146 586 162Q646 178 697 206V67Q635 26 560 5Q485 -17 394 -17Z"/><path transform="translate(1758.0 0)" d="M53 770H278V0H53Z"/></g></svg>
+    <nav aria-label="principal" id="navPainel">
+      <button data-vista="inicio" class="on">Painel</button>
+      <button data-vista="modelos">Modelos</button>
+      <button data-vista="demandas" title="A coluna das demandas, no painel">Demandas<span class="n escondido" id="navDemandasN"></span></button>
+      <button data-vista="pecas" title="As últimas peças, coladas no muro">Peças</button>
+    </nav>
     <div class="direita">
-      <button id="btNovoCliente">+ Cliente</button>
-      <button id="btAtualizarPainel">↻</button>
-      <button id="btAtualizarApp" title="Busca a versão nova do Biel e reinicia o app já nela (no Mac: reinicia com o código mais novo)">⟳ Atualizar o app</button>
-      <button id="btAjustes" title="Sincronia com o outro computador e Google Drive">⚙ Ajustes</button>
-      <span id="seloSync" class="chip escondido" title="Sincronia com o outro computador"></span>
-      <!-- o lote preparando (Story 9.2b): também no estúdio (#chipLoteEstudio); clicar volta ao painel -->
       <span id="chipLote" class="chip bom chip-lote escondido" role="button"></span>
+      <span id="seloSync" class="chip escondido" title="Sincronia com o outro computador"></span>
+      <button id="btEspaco" class="bt-espaco" title="Trocar de espaço"><i id="btEspacoCor"></i><span id="btEspacoNome">Principal</span> ▾</button>
+      <button id="btAtualizarApp" aria-label="Atualizar o app" title="Busca a versão nova do Biel e reinicia o app já nela (no Mac: reinicia com o código mais novo)"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="longo">Atualizar o app</span></button>
+      <button id="btAjustes" title="Sincronia com o outro computador e Google Drive">Ajustes</button>
+    </div>
+  </header>
+
+  <div class="muro-inicio">
+    <div class="ola">
+      <div>
+        <h2>Qual lata hoje?</h2>
+        <div class="sub"><span id="painelSub">carregando…</span><span class="conta" id="contaClientes"></span></div>
+      </div>
+      <button id="btNovoCliente" class="principal">+ Novo cliente</button>
+    </div>
+    <div class="muro-miolo">
+      <div class="muro-esq">
+        <div id="gradeClientes" aria-label="Clientes"></div>
+        <section class="muro-cola" id="secaoPecas">
+          <h3>Colado no muro</h3>
+          <div class="lista" id="listaPecas"></div>
+          <div class="atalhos"><button id="btIrModelos">Modelos</button><button id="btIrLixeira" class="escondido" title="Modelos apagados — voltam com um clique">Lixeira</button></div>
+        </section>
+      </div>
+      <div class="muro-dir">
+        <div id="nuvemCliente"></div>
+        <section class="muro-dem" id="secaoDemandas">
+          <header>
+            <h3>Demandas</h3>
+            <div class="lin">
+              <button id="btDemandasPainel">minhas</button>
+              <button id="btTodasDemandas">todas as capas</button>
+              <button id="btFiltrarDemandas" aria-expanded="false" aria-controls="filtroCaixa" title="Pesquisar e filtrar por status, prazo, cliente e tipo">Filtrar ▾</button>
+              <button id="btAtualizarPainel" title="Busca de novo" aria-label="Atualizar">↻</button>
+            </div>
+          </header>
+          <!-- o filtro de hoje, inteiro, atrás do "Filtrar ▾": aberto ele tomava a coluna (24/12/2026) -->
+          <div id="filtroCaixa" class="filtro-caixa fechado"><div class="filtro-demandas escondido" id="filtroDemandasPainel"></div></div>
+          <div class="lista" id="listaDemandas"></div>
+          <!-- o lote (Story 9.2b): marcar até 20, Preparar N, a barra e o resultado de cada demanda -->
+          <div class="lote-painel escondido" id="lotePainel"></div>
+        </section>
+      </div>
     </div>
   </div>
 
-  <section class="secao">
-    <header>
-      <h2>Clientes</h2>
-      <span class="conta" id="contaClientes"></span>
-    </header>
-    <div class="grade" id="gradeClientes"></div>
-  </section>
-
-  <section class="secao">
+  <section class="secao secao-modelos">
     <header>
       <h2>Modelos</h2>
       <span class="conta" id="contaModelos"></span>
@@ -1194,48 +1228,41 @@
     <div class="barra-marcados escondido" id="barraMarcados"><span id="bmConta"></span><button id="bmParaQuem" class="principal">Para quem é…</button><button id="bmCancelar">Cancelar</button></div>
     <div class="grade grade-modelos" id="gradeModelos"></div>
   </section>
-
-  <section class="secao">
-    <header>
-      <h2>Minhas demandas</h2>
-      <button id="btDemandasPainel">minhas</button>
-      <button id="btTodasDemandas">todas as capas</button>
-    </header>
-    <div class="filtro-demandas escondido" id="filtroDemandasPainel"></div>
-    <!-- o lote (Story 9.2b): marcar até 20, Preparar N, a barra e o resultado de cada demanda -->
-    <div class="lote-painel escondido" id="lotePainel"></div>
-    <div class="lista" id="listaDemandas"></div>
-  </section>
-
-  <section class="secao">
-    <header><h2>Últimas peças</h2></header>
-    <div class="lista" id="listaPecas"></div>
-  </section>
 </div>
 
-<div class="controles escondido">
-  <div class="linha solta" style="margin-bottom:14px">
-    <button id="btVoltarPainel" style="font-size:11px;padding:6px 10px">← Painel</button>
+<!-- O estúdio no visual Muro (etapa 2, 31/12/2026). A barra do alto fica FORA de .controles: só tem botão —
+     campo aqui não gravaria no rascunho, que ouve input/change em .controles. -->
+<header class="muro-topo est-topo" id="topoEstudio">
+  <span class="moldura-biel" data-biel="nome"></span>
+  <div class="trilha"><button id="trilhaPainel" title="Voltar ao painel">Painel</button><span class="onde">
+    <span class="titulo" id="titulo">Gerador de Artes</span><span class="subtitulo" id="assinatura">carregando…</span></span></div>
+  <div class="direita">
     <span id="chipLoteEstudio" class="chip bom chip-lote escondido" role="button"></span>
     <!-- aberta pelo "Ajustar" da revisão do lote (9.3b): volta à revisão, gerando a peça se ele mexeu -->
     <span id="chipVoltarRevisao" class="chip bom chip-lote escondido" role="button">↩ voltar à revisão</span>
-    <button id="btDesfazer" style="font-size:11px;padding:6px 10px" title="Desfaz a última mudança (Cmd+Z)" disabled>↶ Desfazer</button>
+    <button id="btDesfazer" title="Desfaz a última mudança (Cmd+Z)" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 4 11l5 5M4 11h10a6 6 0 0 1 0 12h-1"/></svg>Desfazer</button>
+    <button id="btRefazerTopo" class="so-icone" title="Refazer (⇧⌘Z)" aria-label="Refazer" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6 5 5-5 5M20 11H10a6 6 0 0 0 0 12h1"/></svg></button>
+    <button id="btComandos" title="Buscar um comando (⌘K) · todos os atalhos (⌘/)">⌘K</button>
+    <button id="btVoltarPainel">Voltar ao painel</button>
   </div>
-  <div class="titulo" id="titulo">Gerador de Artes</div>
-  <div class="subtitulo" id="assinatura">carregando…</div>
+</header>
+
+<div class="controles escondido" data-passo="texto">
+  <div class="est-cima">
 
   <!-- A demanda vem primeiro: quando existe, ela já diz cliente, data e frase. -->
   <fieldset>
-    <legend>Demanda do ClickUp</legend>
+    <legend>Demanda</legend>
+    <div class="subtitulo escondido" id="semFerramenta">Opcional. Sem ferramenta ligada, escolha o cliente e escreva o texto abaixo.</div>
     <!-- As minhas primeiro: a pergunta do dia é "o que é meu", não "o que
          existe". Mesma regra do plugin do Figma. -->
-    <div class="linha solta">
+    <div class="linha solta" id="linhaMinhas">
       <button id="btMinhas" class="principal" style="flex:1">Minhas demandas</button>
       <button id="btTodas" style="flex:none">todas as capas</button>
     </div>
     <div class="filtro-demandas escondido" id="filtroDemandasEstudio"></div>
     <div id="listaCapas"></div>
-    <details style="margin-top:10px">
+    <details style="margin-top:10px" id="linhaTarefa">
       <summary class="subtitulo" style="cursor:pointer">ou cole o link da tarefa</summary>
       <div class="linha" style="margin-top:6px">
         <input type="text" id="tarefa" placeholder="link ou id" />
@@ -1251,16 +1278,22 @@
 
   <fieldset>
     <legend>Cliente e modelo</legend>
-    <select id="cliente"></select>
-    <label for="modelo">Modelo</label>
-    <select id="modelo"></select>
+    <div class="quem"><select id="cliente" aria-label="Cliente" title="Cliente"></select><label for="modelo" class="so-leitor">Modelo</label><select id="modelo" title="Modelo"></select></div>
     <div class="subtitulo" id="descModelo"></div>
   </fieldset>
+  </div>
+  <!-- os 4 passos da prévia aprovada: cada fieldset diz o dele em data-no-passo; muro.js troca -->
+  <div class="passos" id="passosEst" role="tablist" aria-label="Passos da peça">
+    <button role="tab" data-passo="texto" aria-selected="true" class="on">Texto</button><button role="tab" data-passo="foto" aria-selected="false">Foto</button><button role="tab" data-passo="cor" aria-selected="false">Cor e logo</button><button role="tab" data-passo="enviar" aria-selected="false">Enviar</button>
+  </div>
+  <div class="est-rola" id="estRola">
 
-  <fieldset>
+  <fieldset data-no-passo="texto">
     <legend id="legendaTexto">Texto da capa</legend>
     <!-- Carrossel: cada quadro tem o seu texto, e a barra troca entre eles. -->
     <div id="barraQuadros" class="barra-quadros escondido"></div>
+    <!-- 01/10/2026: card (ou peça) só texto, sem foto — a copy pede ou ele escolhe -->
+    <div id="chaveSoTexto" class="linha solta" style="align-items:center;margin-bottom:8px"></div>
     <div id="campos"></div>
     <!-- 29/09/2026, relato dele no antes e depois da Dra. Exemplo: "não tem como adicionar uma caixa de texto". -->
     <button id="btMaisCaixa" class="mais-caixa" title="Abre o editor do modelo, na posição deste quadro, com uma caixa de texto nova">+ caixa de texto</button>
@@ -1298,27 +1331,11 @@
       </div>
     </div>
   </div>
-  <!-- Story 8.9: levar o estilo deste card para os outros -->
-  <div id="levarEstilo" class="levar-estilo escondido">
-    <div class="lat-topo"><b>Levar para outros cards</b><button id="btCopiarEstilo" title="Copiar o estilo deste card (⌘⌥C)">Copiar estilo</button></div>
-    <div class="grupos">
-      <label><input type="checkbox" data-grupo="texto" checked /> fonte, tamanho e tipografia</label>
-      <label><input type="checkbox" data-grupo="posicao" /> posição dos textos</label>
-      <label><input type="checkbox" data-grupo="cores" /> cores</label>
-      <label><input type="checkbox" data-grupo="camadas" /> camadas, efeitos e degradê</label>
-    </div>
-    <div class="cards-alvo" id="cardsAlvo"></div>
-    <button id="btColarEstilo" class="ok" disabled title="Colar o estilo copiado nos cards marcados (⌘⌥V)">Colar</button>
-    <div class="receitas" id="receitas"></div>
-    <label class="chk sincronia"><input type="checkbox" id="chkSincronia" /> Sincronia: o que eu mudar neste card vai para todos (só o que mudou, nunca o texto)</label>
-  </div>
-  <!-- Story 8.6: variantes do card e o degradê sobre a foto -->
-  <div class="variantes" id="variantesCard"></div>
     </div>
   </fieldset>
 
   <!-- As cores dos blocos, escolhidas na identidade do cliente (17/09/2026). -->
-  <fieldset id="fsCores" class="escondido">
+  <fieldset data-no-passo="cor" id="fsCores" class="escondido">
     <legend>Cores desta peça</legend>
     <div id="cores"></div>
     <!-- a cor de cada forma do modelo do Figma, por card (30/09/2026) -->
@@ -1327,7 +1344,7 @@
   </fieldset>
 
   <!-- Logo e seta soltas (25/09/2026): aparece quando o modelo tem uma delas. -->
-  <fieldset id="fsSoltos" class="escondido">
+  <fieldset data-no-passo="cor" id="fsSoltos" class="escondido">
     <legend>Logo e seta</legend>
     <div class="subtitulo">Arraste a logo e a seta na prévia. A roda do mouse sobre a logo muda o tamanho.</div>
     <div id="linhaLogoSolta">
@@ -1345,52 +1362,52 @@
     </div>
   </fieldset>
 
-  <!-- Story 8.32 (20/10/2026): a biblioteca da marca — selos, CTAs e assinatura para levar ao card -->
-  <fieldset id="fsBiblioteca">
-    <legend>Biblioteca</legend>
-    <button id="btGuardarBib" style="width:100%" title="Guarda a camada escolhida na lista (Shift para várias) para usar em qualquer card">+ guardar na biblioteca</button>
-    <div id="formGuardarBib" class="guardar-bib escondido">
-      <input id="nomeBib" type="text" maxlength="60" placeholder="nome (ex.: CTA Agende, Selo, Assinatura)" />
-      <div class="onde-bib">
-        <label><input type="radio" name="ondeBib" value="cliente" checked /> Desta marca</label>
-        <label><input type="radio" name="ondeBib" value="geral" /> <span class="rot-este-espaco">Geral (todos os clientes)</span></label>
-        <label class="so-com-espacos escondido"><input type="radio" name="ondeBib" value="todos" /> Todos os espaços</label>
-      </div>
-      <div class="linha"><button class="principal" id="btConfirmarBib">Guardar</button><button id="btCancelarBib">Cancelar</button></div>
-    </div>
-    <div class="rot-bib">Desta marca</div>
-    <div id="bibMarca" class="lista-bib"></div>
-    <div class="rot-bib">Geral</div>
-    <div id="bibGeral" class="lista-bib"></div>
-    <div class="subtitulo">Clique: no centro da área segura · arraste para o card · Shift + clique: em todos os cards</div>
-  </fieldset>
 
-  <fieldset>
-    <legend>Foto</legend>
-    <!-- Antes e depois (29/09/2026): com duas fotos no quadro, qual delas a escolha e o ajuste mexem. -->
-    <!-- 01/10/2026: card (ou peça) só texto, sem foto — a copy pede ou ele escolhe -->
-    <div id="chaveSoTexto" class="linha solta" style="align-items:center;margin-bottom:8px"></div>
+  <!-- o que é deste card e não é texto nem foto: layout, variantes e o estilo para os outros cards -->
+  <fieldset data-no-passo="cor" id="fsEsteCard">
+    <legend>Este card</legend>
     <!-- Epic 011: o layout DESTE card — o do modelo ou um modelo de card -->
     <div id="layoutDoCard" class="linha solta layout-do-card escondido" style="align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap"></div>
     <!-- Story 11.3: a fila de cadastro de modelos de card (um card do Figma por vez) -->
     <div id="filaDeCards" class="fila-cards escondido"></div>
+  <!-- Story 8.6: variantes do card e o degradê sobre a foto -->
+  <div class="variantes" id="variantesCard"></div>
+  <!-- Story 8.9: levar o estilo deste card para os outros -->
+  <div id="levarEstilo" class="levar-estilo escondido">
+    <div class="lat-topo"><b>Levar para outros cards</b><button id="btCopiarEstilo" title="Copiar o estilo deste card (⌘⌥C)">Copiar estilo</button></div>
+    <div class="grupos">
+      <label><input type="checkbox" data-grupo="texto" checked /> fonte, tamanho e tipografia</label>
+      <label><input type="checkbox" data-grupo="posicao" /> posição dos textos</label>
+      <label><input type="checkbox" data-grupo="cores" /> cores</label>
+      <label><input type="checkbox" data-grupo="camadas" /> camadas, efeitos e degradê</label>
+    </div>
+    <div class="cards-alvo" id="cardsAlvo"></div>
+    <button id="btColarEstilo" class="ok" disabled title="Colar o estilo copiado nos cards marcados (⌘⌥V)">Colar</button>
+    <div class="receitas" id="receitas"></div>
+    <label class="chk sincronia"><input type="checkbox" id="chkSincronia" /> Sincronia: o que eu mudar neste card vai para todos (só o que mudou, nunca o texto)</label>
+  </div>
+  </fieldset>
+
+  <fieldset data-no-passo="foto">
+    <legend>Foto</legend>
+    <!-- Antes e depois (29/09/2026): com duas fotos no quadro, qual delas a escolha e o ajuste mexem. -->
     <div id="alvoFoto" class="linha solta escondido" style="margin-bottom:8px"></div>
     <div class="grade-botoes">
-      <button id="btDrive" title="Abre as pastas de material deste cliente no Drive">📁 Drive do cliente</button>
-      <button id="btFotosDrive" title="As fotos da pasta Fotos-Cliente-Clínica do cliente, aqui dentro">📷 Fotos do cliente</button>
+      <button id="btDrive" title="Abre as pastas de material deste cliente no Drive">Drive do cliente</button>
+      <button id="btFotosDrive" title="As fotos da pasta Fotos-Cliente-Clínica do cliente, aqui dentro">Fotos do cliente</button>
       <!-- 07/10/2026: só para quem tem "Fotos no Drive" no cadastro — uma foto aleatória por card, sem repetir. -->
-      <button id="btSortearCliente" class="escondido" title="Uma foto aleatória das pastas cadastradas do cliente em cada card (card só texto fica sem). Clicar de novo sorteia outra combinação.">🎲 Sortear nos cards</button>
+      <button id="btSortearCliente" class="escondido" title="Uma foto aleatória das pastas cadastradas do cliente em cada card (card só texto fica sem). Clicar de novo sorteia outra combinação.">Sortear nos cards</button>
       <button id="btPrint" title="Usa a captura de tela mais recente da Mesa">Print da Mesa</button>
       <button id="btArquivo">Arquivo…</button>
       <!-- Aparece só quando a foto é menor que a capa: gastar crédito numa foto
            que já tem pixel sobrando não muda nada na arte. -->
-      <button id="btMelhorar" class="escondido" title="Sobe a resolução com IA (Magnific)">✨ Melhorar</button>
+      <button id="btMelhorar" class="escondido" title="Sobe a resolução com IA (Magnific)">Melhorar</button>
       <!-- 26/10/2026: a foto gerada por IA (Freepik), com a chave do espaço; o custo aparece antes. -->
-      <button id="btGerarImagem" title="Gera a foto da peça por IA (Freepik/Magnific), com a conta do espaço — o custo aparece antes">✨ Gerar imagem</button>
+      <button id="btGerarImagem" title="Gera a foto da peça por IA (Freepik/Magnific), com a conta do espaço — o custo aparece antes">Gerar imagem</button>
       <!-- 29/09/2026: recorta a pessoa/objeto, sem crédito e sem internet (o modelo baixa uma vez). -->
-      <button id="btSemFundo" title="Tira o fundo da foto selecionada — de graça, no próprio app">✂ Remover fundo</button>
+      <button id="btSemFundo" title="Tira o fundo da foto selecionada — de graça, no próprio app">Remover fundo</button>
       <!-- 29/09/2026, "uma opção de remover todas as fotos no lugar de uma por vez": todas as fotos da peça (e de todos os cards). -->
-      <button id="btSemFundoTodas" title="Tira o fundo de TODAS as fotos da peça — de todos os cards, no carrossel">✂ Remover de todas</button>
+      <button id="btSemFundoTodas" title="Tira o fundo de TODAS as fotos da peça — de todos os cards, no carrossel">Remover de todas</button>
     </div>
     <div id="pastasDrive"></div>
     <!-- Foto de fora só entra no acervo se for pedido: guardar sozinho enche o
@@ -1399,8 +1416,8 @@
     <!-- 30/09/2026, "upar as fotos em lote … hoje faço 1 por 1": várias de uma vez, pelo botão ou
          soltando as fotos em cima do acervo -->
     <div class="linha solta" id="loteAcervo" style="align-items:center;margin-top:6px">
-      <button id="btFotosLote" title="Escolha várias fotos: todas vão para o acervo deste cliente">＋ Várias fotos no acervo…</button>
-      <button id="btGerenciarFotos" title="Ver todas as fotos do acervo deste cliente e apagar as que não servem">🗑 Gerenciar fotos do cliente</button>
+      <button id="btFotosLote" title="Escolha várias fotos: todas vão para o acervo deste cliente">+ Várias fotos no acervo…</button>
+      <button id="btGerenciarFotos" title="Ver todas as fotos do acervo deste cliente e apagar as que não servem">Gerenciar fotos</button>
       <select id="tipoLote" title="O tipo das fotos do lote">
         <option value="retrato" selected>retrato</option><option value="equipe">equipe</option><option value="clinica">clínica</option>
         <option value="procedimento">procedimento</option><option value="avulsa">avulsa</option><option value="paciente">paciente</option>
@@ -1480,7 +1497,7 @@
 
   <!-- O card do autor vira configuração do cliente, não campo da peça: mudou o @,
        mudou para todas as próximas capas dele. -->
-  <fieldset>
+  <fieldset data-no-passo="cor">
     <legend>Identidade do cliente</legend>
     <!-- 30/09/2026: logo, foto, @ e o card moram no CADASTRO do cliente ("trazer esse cadastro das
          logos e etcs para parte do cadastro"). Aqui fica o resumo e o caminho para lá; os dois campos
@@ -1493,10 +1510,10 @@
       <div class="mini redonda" id="resumoPfp" title="Foto de perfil"></div>
     </div>
     <div class="subtitulo" id="resumoCadastro" style="margin-top:6px"></div>
-    <button id="btEditarCadastro" style="margin-top:8px;width:100%">✎ Editar cadastro do cliente</button>
+    <button id="btEditarCadastro" style="margin-top:8px;width:100%">Editar cadastro do cliente</button>
   </fieldset>
 
-  <fieldset>
+  <fieldset data-no-passo="enviar">
     <legend>Envio</legend>
     <!-- 22/10/2026, pedido dele (vídeo no PC): "a aba de acabamento é inútil! não funciona, só mais apagar ela".
          O vidro fosco e a posição do bloco só valiam nos modelos antigos em HTML com card do autor — saem da tela
@@ -1525,9 +1542,10 @@
     <input type="text" id="data" placeholder="AAAA-MM-DD (vazio = hoje)" />
   </fieldset>
 
+  <section data-no-passo="enviar" class="est-envio">
   <!-- 10.4: o ClickUp é só do espaço principal — nos outros espaços a caixa some e o envio vai para a pasta do espaço -->
   <div id="envioDoEspaco" class="subtitulo escondido" style="margin-top:22px"></div>
-  <label id="linhaAvisarClickUp" style="display:flex;align-items:center;gap:8px;color:var(--texto);font-size:12px;margin-top:22px">
+  <label id="linhaAvisarClickUp" class="escondido" style="display:flex;align-items:center;gap:8px;color:var(--texto);font-size:12px;margin-top:22px">
     <input type="checkbox" id="avisarClickUp" checked style="width:auto" />
     Ao enviar, avisar no ClickUp (comenta, muda o status e passa para a copy)
   </label>
@@ -1537,18 +1555,35 @@
     <div class="subtitulo" style="margin-bottom:6px">Cards a enviar</div>
     <div class="linha solta" id="cardsAEnviarLista" style="flex-wrap:wrap"></div>
   </div>
-
-  <div class="linha" style="margin-top:12px;margin-bottom:30px">
-    <button class="principal" id="btGerar">Gerar peça</button>
-    <button class="ok" id="btEnviar" title="Gera o que está na tela e sobe no Drive">Enviar</button>
+    <div class="est-prontos">
+      <button id="btConferir" title="Confere texto, fotos, fontes e cores antes de enviar (o Enviar também confere)">Conferir</button>
+      <button id="btPdf" title="Gera e junta todos os cards num PDF para aprovação">PDF para aprovar</button>
+      <button id="btPasta" disabled>Mostrar na pasta</button>
+      <button id="btBaixar" disabled>Baixar capa</button>
+    </div>
+  </section>
   </div>
-  <div class="subtitulo" id="formatoDoModelo" style="margin-bottom:24px">⌘+Enter gera.</div>
+  <div class="est-pe">
+    <button class="acao" id="btGerar" title="Gera o PNG da peça (⌘+Enter)">Pintar peça</button>
+    <button class="acao" id="btEnviar" title="Gera o que está na tela e sobe no Drive">Enviar</button>
+    <div class="subtitulo" id="formatoDoModelo">⌘+Enter pinta.</div>
+  </div>
 </div>
 
 <div class="palco escondido">
   <canvas class="topografia" aria-hidden="true"></canvas>
+  <div class="barra-palco palco-info">
+    <label class="chip" title="O quadrado que aparece na grade do perfil">
+      <input type="checkbox" id="verGuia" checked />
+      área segura
+    </label>
+    <div class="nav-cards escondido" id="navCards"><button id="navAntes" title="Card anterior (⌘←)">◀</button><span id="navTexto"></span><button id="navDepois" title="Próximo card (⌘→)">▶</button></div>
+    <span class="chip" id="estadoVivo">edição ao vivo</span>
+    <span class="chip escondido" id="chipAjuste"></span>
+  </div>
+  <div class="palco-meio">
   <div class="moldura">
-    <div class="vazio" id="vazio">A peça aparece aqui.<br />Preencha o texto e clique em <b>Gerar peça</b>.</div>
+    <div class="vazio" id="vazio">A peça aparece aqui.<br />Preencha o texto e clique em <b>Pintar peça</b>.</div>
     <!-- A arte viva: o mesmo HTML que vira PNG, rodando dentro da janela em
          1080x1920 e reduzido por transform. É isso que permite ver o texto
          mudar enquanto se digita, sem esperar o render. -->
@@ -1561,7 +1596,7 @@
       <div class="quadrado"></div>
       <div class="etiqueta">área segura 1080 × 1080 — o que aparece na grade do perfil</div>
     </div>
-    <div class="carregando escondido" id="carregando">gerando…</div>
+    <div class="carregando escondido" id="carregando" role="status"><span class="jato" aria-hidden="true"></span><span class="dentro"><span data-biel></span><b>Pintando…</b></span></div>
     <!-- Story 8.7: a barra rápida embaixo do texto escolhido -->
     <div class="barra-texto escondido" id="barraTexto"><b id="barraTextoNome"></b><button data-acao="menor" title="Diminuir o texto">A−</button><button data-acao="maior" title="Aumentar o texto">A+</button><i></i><button data-acao="esquerda" title="Alinhar à esquerda">⇤</button><button data-acao="centro" title="Centralizar">↔</button><button data-acao="direita" title="Alinhar à direita">⇥</button><i></i><button data-acao="linhaMenos" title="Linhas mais juntas">≡−</button><button data-acao="linhaMais" title="Linhas mais soltas">≡+</button><button data-acao="espacoMenos" title="Letras mais juntas">a·a−</button><button data-acao="espacoMais" title="Letras mais soltas">a·a+</button><i></i><button data-acao="caixaAlta" title="CAIXA ALTA">Aa</button><button data-acao="equilibrar" title="Linhas equilibradas">≋</button><button data-acao="editar" title="Editar o texto (duplo clique no texto também)">✎</button></div>
   <!-- Story 8.1: troca de card sem sair da prévia (⌘← ⌘→ também) -->
@@ -1573,7 +1608,7 @@
     <div class="notas-card" id="notasCard"></div>
     <!-- Story 8.12: guias de composição (terços), só na tela -->
     <div class="tercos escondido" id="tercos"><i style="left:33.333%"></i><i style="left:66.666%"></i><b style="top:33.333%"></b><b style="top:66.666%"></b></div>
-    <div class="nav-cards escondido" id="navCards"><button id="navAntes" title="Card anterior (⌘←)">◀</button><span id="navTexto"></span><button id="navDepois" title="Próximo card (⌘→)">▶</button></div>
+  </div>
   </div>
   <!-- Story 8.1: a miniatura de verdade de cada card; arraste para mudar a ordem -->
   <div class="faixa-cards escondido" id="faixaCards"></div>
@@ -1582,26 +1617,13 @@
   <div class="barra-sincronia escondido" id="barraSincronia">Sincronia ligada: o que mudar neste card vai para todos os cards (só o que mudou, nunca o texto). <a href="#" id="desligarSincronia">Desligar</a></div>
   <!-- Story 8.3: o carrossel inteiro de uma vez -->
   <div class="todos-cards escondido" id="todosCards"><div class="topo"><b>Todos os cards</b><span>clique num card para abrir · Esc fecha</span><button class="fechar">Fechar</button></div><div class="grade"></div></div>
-  <div class="barra-palco">
-    <label class="chip" style="cursor:pointer">
-      <input type="checkbox" id="verGuia" checked style="width:auto;margin-right:6px" />
-      área segura
-    </label>
-    <span class="chip" id="estadoVivo">edição ao vivo</span>
-    <span class="chip escondido" id="chipAjuste"></span>
-    <button id="btBaixar" disabled>Baixar capa</button>
-    <button id="btPasta" disabled>Mostrar no Finder</button>
-  </div>
   <!-- Story 8.10: conferir, ver limpo, revisão e PDF — numa fileira compacta própria -->
   <div class="barra-palco ferramentas-palco" id="ferramentasPalco">
-    <button id="btTodosCards" class="escondido" title="O carrossel inteiro de uma vez">▦ Todos</button>
-    <button id="btConferir" title="Confere texto, fotos, fontes e cores antes de enviar (o Enviar também confere)">✓ Conferir</button>
+    <button id="btTodosCards" class="escondido" title="O carrossel inteiro de uma vez">Todos</button>
     <button id="btVerLimpo" title="Ver a peça como vai sair, sem guias nem marcações (W)">Ver limpo</button>
-    <button id="btRevisao" title="Revisão em tela cheia (F)">⛶ Revisão</button>
-    <button id="btPdf" title="Gera e junta todos os cards num PDF para aprovação">PDF p/ aprovar</button>
-    <button id="btTercos" title="Guias de terços sobre a arte — só na tela">⊞ Terços</button>
-    <button id="btNota" title="Clique e depois clique no card: uma nota presa àquele ponto (N) — só na tela, nunca no PNG">📌 Nota</button>
-    <button id="btComandos" title="Buscar um comando (⌘K) · todos os atalhos (⌘/)">⌘K</button>
+    <button id="btRevisao" title="Revisão em tela cheia (F)">Revisão</button>
+    <button id="btTercos" title="Guias de terços sobre a arte — só na tela">Terços</button>
+    <button id="btNota" title="Clique e depois clique no card: uma nota presa àquele ponto (N) — só na tela, nunca no PNG">Nota</button>
   </div>
   <div class="barra-palco" id="selos"></div>
   <div class="aviso escondido" id="recado"></div>
@@ -1627,12 +1649,13 @@
 </div>
 <!-- A revisão do lote, peça a peça (Story 9.3b): render/revisao-lote.js desenha o miolo -->
 <div class="revisao-lote escondido" id="revisaoLote" role="dialog" aria-label="Revisão do lote">
-  <header class="rl-topo">
-    <button id="rlVoltar" title="Volta ao painel (Esc)">← Painel</button>
-    <div class="rl-quem"><b id="rlTitulo"></b><small id="rlSub"></small></div>
+  <header class="rl-topo muro-topo">
+    <span class="moldura-biel" data-biel></span>
+        <div class="rl-quem"><b id="rlTitulo"></b><small id="rlSub"></small></div>
     <span class="chip" id="rlPosicao"></span>
     <span class="chip" id="rlContador"></span>
-    <button id="rlEnvio" title="O envio das aprovadas (Story 9.4b)">Enviar</button>
+    <button id="rlVoltar" title="Volta ao painel (Esc)">Voltar</button>
+    <button id="rlEnvio" class="acao" title="O envio das aprovadas (Story 9.4b)">Enviar</button>
   </header>
   <div class="rl-corpo">
     <main class="rl-palco">
@@ -1690,7 +1713,7 @@
       <button data-f="inteira" title="A foto inteira no card, sem cortar">Inteira</button>
       <button data-f="preencher" title="A foto cobre o recorte todo">Preencher</button>
       <small id="giroDaCamada"></small>
-      <button data-f="gerenciar" title="Ver e apagar fotos do acervo do cliente">🗑 Fotos do acervo</button>
+      <button data-f="gerenciar" title="Ver e apagar fotos do acervo do cliente">Fotos do acervo</button>
     </div>
     <!-- 22/10/2026: o tamanho da camada só neste card (a logo maior/menor) -->
     <div class="tamanho-camada escondido" id="tamanhoCamada" title="Tamanho desta camada só neste card (os cantos da moldura na prévia também mudam)">
@@ -1708,7 +1731,7 @@
       <button data-logo="icone">Ícone / quadrada</button>
     </div>
     <div class="alinhar-camada" id="alinharCamada" title="Alinhar à arte (área segura). Com Shift + clique na lista, escolha várias: elas se alinham entre si."></div>
-    <button id="btTirarColada" class="escondido" title="Tira esta camada colada (só deste card)">✕ Tirar do card</button>
+    <button id="btTirarColada" class="escondido" title="Tira esta camada colada (só deste card)">Tirar do card</button>
     <div class="dica">Teclas 1–0 = opacidade (4 e 5 rápido = 45%) · ⇧+ / ⇧− trocam o modo · Shift + clique na lista escolhe várias para alinhar</div>
   </div>
   <div id="listaCamadas" class="lista-camadas" data-aba="camadas"></div>
@@ -1716,13 +1739,13 @@
   <div id="efeitosSel" class="efeitos escondido" data-aba="camadas"></div>
   <!-- Story 8.14: notas do revisor deste card -->
   <div class="notas-lat" id="notasLat" data-aba="notas">
-    <div class="lat-topo"><b id="tituloNotas">Notas</b><span><button id="btCopiarNotas" title="Copiar as notas de todos os cards, para colar no ClickUp ou no WhatsApp">Copiar</button></span></div>
+    <div class="lat-topo"><b id="tituloNotas">Notas</b><span><button id="btCopiarNotas" title="Copiar as notas de todos os cards, para colar na sua ferramenta ou no WhatsApp">Copiar</button></span></div>
     <div id="listaNotas" class="lista-notas"></div>
-    <div class="dica">📌 Nota (N) e clique no card para prender uma nota ali. Nunca sai no PNG.</div>
+    <div class="dica">Nota (N) e clique no card para prender uma nota ali. Nunca sai no PNG.</div>
   </div>
   <!-- Story 8.13: histórico com nome, refazer e versões -->
   <div class="historico-lat" data-aba="historico">
-    <div class="lat-topo"><b>Histórico</b><span><button id="btDesfazerLat" title="Desfazer (⌘Z)">↶</button><button id="btRefazer" title="Refazer (⇧⌘Z)">↷</button></span></div>
+    <div class="lat-topo"><b>Histórico</b><span><button id="btDesfazerLat" title="Desfazer (⌘Z)" class="so-icone" aria-label="Desfazer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 4 11l5 5M4 11h10a6 6 0 0 1 0 12h-1"/></svg></button><button id="btRefazer" title="Refazer (⇧⌘Z)" class="so-icone" aria-label="Refazer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6 5 5-5 5M20 11H10a6 6 0 0 0 0 12h1"/></svg></button></span></div>
     <div id="listaHistorico" class="lista-historico"></div>
     <div class="dica">Clique num passo para voltar a ele · segure \ para ver o card como abriu</div>
     <div class="lat-topo"><b>Versões</b></div>
@@ -1739,6 +1762,25 @@
     <div id="fontesDaMarcaLat" class="fontes-lat"></div>
     <div class="rot-sec">Estilos de texto e receitas</div>
     <div id="estilosDaMarcaLat" class="dica"></div>
+  <!-- Story 8.32 (20/10/2026): a biblioteca da marca — selos, CTAs e assinatura para levar ao card -->
+  <fieldset id="fsBiblioteca">
+    <legend>Biblioteca</legend>
+    <button id="btGuardarBib" style="width:100%" title="Guarda a camada escolhida na lista (Shift para várias) para usar em qualquer card">+ guardar na biblioteca</button>
+    <div id="formGuardarBib" class="guardar-bib escondido">
+      <input id="nomeBib" type="text" maxlength="60" placeholder="nome (ex.: CTA Agende, Selo, Assinatura)" />
+      <div class="onde-bib">
+        <label><input type="radio" name="ondeBib" value="cliente" checked /> Desta marca</label>
+        <label><input type="radio" name="ondeBib" value="geral" /> <span class="rot-este-espaco">Geral (todos os clientes)</span></label>
+        <label class="so-com-espacos escondido"><input type="radio" name="ondeBib" value="todos" /> Todos os espaços</label>
+      </div>
+      <div class="linha"><button class="principal" id="btConfirmarBib">Guardar</button><button id="btCancelarBib">Cancelar</button></div>
+    </div>
+    <div class="rot-bib">Desta marca</div>
+    <div id="bibMarca" class="lista-bib"></div>
+    <div class="rot-bib">Geral</div>
+    <div id="bibGeral" class="lista-bib"></div>
+    <div class="subtitulo">Clique: no centro da área segura · arraste para o card · Shift + clique: em todos os cards</div>
+  </fieldset>
   </div>
 </aside>
 
@@ -1759,6 +1801,8 @@
 <!-- depois da revisão: o envio usa o painel (receberLote, nomeNoLote) e a revisão (abrir, copy) -->
 <script src="envio-lote.js"></script>
 <script src="editor.js"></script>
+<!-- o visual Muro: os passos do estúdio, o trilho das abas em 980 e o Biel repetido nas telas -->
+<script src="muro.js"></script>
 <!-- O relevo do app de design, na faixa do painel e atrás da arte (23/09/2026). -->
 <script src="topo.js"></script>
 <script src="relevo.js"></script>

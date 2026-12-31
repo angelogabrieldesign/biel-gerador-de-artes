@@ -21,9 +21,12 @@
   const EM_CURSO = new Set(['na fila', 'enviando']);
 
   const aprovada = (dem) => dem?.revisao?.decisao === 'aprovada';
-  const cicloCompleto = (env) => PASSOS.every((p) => env?.ciclo?.[p] === 'feito');
+  // a demanda do Cadu (`semClickUp`) não tem ninguém a avisar: subiu, acabou
+  const cicloCompleto = (env) => !!env?.semClickUp || PASSOS.every((p) => env?.ciclo?.[p] === 'feito');
   /** "Enviada, sem aviso à copy": subiu ao Drive e o ClickUp ficou incompleto (resposta 2 — conta como enviada). */
   const semAviso = (env) => env?.situacao === 'enviada' && !cicloCompleto(env);
+  /** A demanda do Cadu (`ad:<espaço>:<id>`): não é tarefa do ClickUp e não tem página. */
+  const doCadu = (d) => /^ad:/.test(String(d?.tarefa || ''));
   const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
   const doisDigitos = (n) => String(n).padStart(2, '0');
 
@@ -45,6 +48,7 @@
       const env = dem.envio;
       const base = { tarefa: dem.tarefa, nome: dem.nome || null, link: env?.link || null, sobrando: env?.sobrando || [] };
       if (!env) return { ...base, tipo: 'nao-enviada', texto: `não enviada: ${aprovada(dem) ? 'ainda não foi enviada' : porQueNaoVai(dem)}` };
+      if (env.situacao === 'enviada' && env.semClickUp) return { ...base, tipo: 'enviada', semClickUp: true, texto: `enviada (${env.substituiu ? 'substituída' : 'nova'})` };
       if (env.situacao === 'enviada' && cicloCompleto(env)) return { ...base, tipo: 'enviada', texto: `enviada (${env.substituiu ? 'substituída' : 'nova'}) · copy avisada: ${env.avisada || env.copy?.nome || 'ninguém para avisar'}` };
       if (env.situacao === 'enviada') return { ...base, tipo: 'sem-aviso', texto: `enviada, sem aviso à copy — ${env.etapa ? `${env.etapa}: ` : ''}${env.motivo || 'o ClickUp ficou incompleto'}` };
       if (env.situacao === 'falhou') return { ...base, tipo: 'falhou', texto: `falhou na etapa "${env.etapa}": ${env.motivo}${env.retomavel ? '' : ' (não dá para tentar de novo: reveja)'}` };
@@ -56,7 +60,7 @@
     const ate = Date.parse(lote?.envio?.terminadoEm || '');
     return {
       linhas,
-      totais: { enviadas: conta('enviada') + conta('sem-aviso'), avisadas: conta('enviada'), semAviso: conta('sem-aviso'), falharam: conta('falhou'), naoEnviadas: conta('nao-enviada') },
+      totais: { enviadas: conta('enviada') + conta('sem-aviso'), avisadas: linhas.filter((l) => l.tipo === 'enviada' && !l.semClickUp).length, semAviso: conta('sem-aviso'), falharam: conta('falhou'), naoEnviadas: conta('nao-enviada') },
       tempoMs: Number.isFinite(de) && Number.isFinite(ate) ? ate - de : null,
     };
   }
@@ -107,7 +111,7 @@
         const erro = (d.revisao.erros || [])[0]?.texto;
         destaques.push(`aprovada assim mesmo, com erro${erro ? `: ${erro}` : ''}`);
       }
-      if (copyMudou[d.tarefa]) destaques.push('a copy mudou no ClickUp depois da preparação');
+      if (copyMudou[d.tarefa]) destaques.push(doCadu(d) ? 'a demanda mudou no Cadu depois da preparação' : 'a copy mudou no ClickUp depois da preparação');
       const cliente = d.cliente || null;
       const dia = diaCurto(d.dia);
       return {
@@ -117,18 +121,21 @@
         tipo: TIPO[d.medidas?.tipo] || d.medidas?.tipo || 'peça',
         pasta: `Drive: ${cliente || 'cliente?'}${dia ? ` · pasta do dia ${dia}` : ''}`,
         destaques,
-        avisaCopy: d.envio?.ciclo?.comentario !== 'feito',
+        avisaCopy: !doCadu(d) && d.envio?.ciclo?.comentario !== 'feito',
       };
     });
     const ordenadas = [...linhas.filter((l) => l.destaques.length), ...linhas.filter((l) => !l.destaques.length)];
     const n = linhas.length;
     const m = linhas.filter((l) => l.avisaCopy).length;
+    const semClickUp = n > 0 && linhas.every((l) => doCadu(l));
     return {
       linhas: ordenadas,
       n,
       m,
+      // só demanda do Cadu: ninguém é avisado, e a tela não fala do ClickUp
+      semClickUp,
       emDestaque: linhas.filter((l) => l.destaques.length).length,
-      pergunta: `Enviar ${plural(n, 'peça', 'peças')} e avisar ${plural(m, 'copy', 'copies')}?`,
+      pergunta: `Enviar ${plural(n, 'peça', 'peças')}${semClickUp ? '' : ` e avisar ${plural(m, 'copy', 'copies')}`}?`,
     };
   }
 
@@ -188,7 +195,7 @@
       const botoes = [];
       if (l.tipo === 'sem-aviso') botoes.push({ acao: 'avisar', rotulo: 'avisar a copy' });
       if (l.tipo === 'falhou' && env.etapa === 'conferir') botoes.push({ acao: 'revisao', rotulo: 'voltar à revisão da peça' });
-      else if (l.tipo === 'falhou') botoes.push({ acao: 'clickup', rotulo: 'abrir a tarefa no ClickUp' });
+      else if (l.tipo === 'falhou' && !doCadu(l)) botoes.push({ acao: 'clickup', rotulo: 'abrir a tarefa no ClickUp' });
       if ((l.tipo === 'enviada' || l.tipo === 'sem-aviso') && l.link) botoes.push({ acao: 'pasta', rotulo: 'abrir a pasta do Drive' });
       const sobras = l.sobrando?.length ? ` · ficaram na pasta de versão anterior: ${l.sobrando.join(', ')}` : '';
       return { ...l, texto: `${l.texto}${sobras}`, botoes };

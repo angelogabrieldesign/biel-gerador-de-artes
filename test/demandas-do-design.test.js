@@ -54,7 +54,6 @@ test('o contrato: o que é recusado, com a frase do porquê', () => {
 
 test('sem pasta configurada: a frase diz onde configurar', async () => {
   await assert.rejects(dd.listar('loja', deps), /Editar espaços/);
-  assert.throws(() => espacos.configurar('principal', { demandas: PASTA }), /ClickUp/);
   espacos.configurar('loja', { demandas: `https://drive.google.com/drive/folders/${PASTA}` });
   assert.equal(espacos.porSlug('loja').demandas.pasta, PASTA);
 });

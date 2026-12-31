@@ -81,7 +81,9 @@ async function enviarPeca({ pecaId, data, tarefa, avisarClickUp = true, cards = 
   const destino = d.resolverDestino(p.cliente_nome, quando);
   if (ganchos.aoDestino) ganchos.aoDestino(destino);
   // O nome no padrão do plugin do Figma (29/09/2026): a refação substitui em vez de duplicar.
-  const idDaTarefa = tarefa || p.clickup_task_id;
+  // a demanda do Cadu (`ad:…`) não é tarefa do ClickUp: não se lê o nome dela lá, nem se avisa ninguém
+  const pedida = tarefa || p.clickup_task_id;
+  const idDaTarefa = require('./demandas-do-design.js').ehDoDesign(pedida) ? null : pedida;
   // 🔴 Sem o nome da tarefa a peça subiria com OUTRO nome, ao lado da versão anterior — um
   // duplicado em silêncio, e a copy abriria a velha (08/10/2026, QA). Melhor parar e dizer.
   let nomeDaTarefa = null;
@@ -205,14 +207,14 @@ async function enviarNoEspaco({ p, espaco, quando, cards, demanda }, d, ganchos)
 }
 
 /**
- * O origem.json da pasta do post (contrato `biel-origem` v1): o que
+ * O origem.json da pasta do post (contrato `angeloia-origem` v1, o nome que o Cadu lê): o que
  * o calendário do Design e o do 3D precisam para casar a arte com o post certo, sem adivinhar por data e
  * título. `demanda` só quando a peça veio de uma demanda do app de Design (`ad:<espaço>:<id>`).
  */
 function origemDoPost({ peca, espaco, demanda = peca.clickup_task_id, data, titulo, arquivos = [], cards = arquivos.map((arquivo, i) => ({ n: i + 1, arquivo })), agora = new Date() }) {
   const doDesign = require('./demandas-do-design.js').lerId(demanda);
   return {
-    contrato: 'biel-origem',
+    contrato: 'angeloia-origem',
     versao: 1,
     demanda: doDesign ? { de: 'app-design', id: doDesign.id, noBiel: String(demanda) } : null,
     espaco,

@@ -33,49 +33,187 @@ const painel = {
 
 // ------------------------------------------------------------------- desenhar
 
+/**
+ * Os clientes como latas numa prateleira (visual Muro, 24/12/2026): a cor da lata é a do cliente, para
+ * reconhecer sem ler. Clicar escolhe a lata; a nuvem ao lado mostra o cliente e as ações dele, com
+ * "Criar peça" — o que o clique no cartão fazia antes — como a ação da tela.
+ */
+// px por lata; a prateleira cabe quantas a coluna deixar. Com mais de 12 clientes a prateleira fica
+// compacta (a prévia de 30: 8 latas por tábua e o muro de peças ainda à vista)
+const LATA_LARGURA = 78;
+const LATA_COMPACTA = 72;
+// A cor da lata é o `accent`: o `background_primary` costuma ser o FUNDO da capa e sai quase preto
+// em boa parte dos clientes, o que deixaria as latas iguais. A tampa é a
+// mesma cor clareada, como na prévia aprovada.
+function corDoCliente(c) {
+  const v = Object.entries(c.cores || {}).filter(([, x]) => /^#[0-9a-f]{3,8}$/i.test(x));
+  const de = (k) => v.find(([n]) => n === k)?.[1];
+  const corpo = de('accent') || de('background_primary') || v[0]?.[1] || '#6d6d76';
+  return { corpo, tampa: clarear(corpo, 0.5) };
+}
+function clarear(hex, quanto) {
+  let h = hex.replace('#', '');
+  if (h.length <= 4) h = [...h.slice(0, 3)].map((x) => x + x).join('');
+  const canal = (i) => Math.round(parseInt(h.slice(i, i + 2), 16) + (255 - parseInt(h.slice(i, i + 2), 16)) * quanto);
+  return '#' + [0, 2, 4].map((i) => canal(i).toString(16).padStart(2, '0')).join('');
+}
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function desenharLata(corpo, tampa) {
+  // o contorno branco é o que faz a lata de cor escura (perto do fundo) continuar visível
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 100 190');
+  svg.setAttribute('class', 'lata');
+  svg.setAttribute('aria-hidden', 'true');
+  const partes = [
+    ['rect', { x: 36, y: 4, width: 28, height: 22, rx: 6, fill: '#fff' }],
+    ['path', { fill: tampa, stroke: '#fff', 'stroke-width': 4, d: 'M10 58c0-22 14-34 30-34h20c16 0 30 12 30 34z' }],
+    ['path', { fill: corpo, stroke: '#fff', 'stroke-width': 4, d: 'M10 56h80v118q0 12-12 12H22q-12 0-12-12z' }],
+    ['path', { fill: '#111113', stroke: '#fff', 'stroke-width': 5, 'stroke-linejoin': 'round', d: 'M10 88h80v44H54v14a9 9 0 0 1-18 0v-14H10z' }],
+  ];
+  for (const [tag, at] of partes) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, x] of Object.entries(at)) el.setAttribute(k, x);
+    svg.appendChild(el);
+  }
+  return svg;
+}
+
+function clienteEscolhido() {
+  const cs = painel.dados?.clientes || [];
+  const lembrado = localStorage.getItem('clientePainel');
+  return cs.find((c) => c.slug === lembrado) || cs[0] || null;
+}
+
 function desenharClientes() {
   const alvo = $$('gradeClientes');
   alvo.innerHTML = '';
   const cs = painel.dados.clientes;
 
-  $$('contaClientes').textContent = cs.length
-    ? `${cs.filter((c) => !c.fontesFaltando).length} prontos de ${cs.length}`
-    : '';
+  // só o que pede atenção: com tudo em dia a linha não diz nada
+  const semFonte = cs.filter((c) => c.fontesFaltando).length;
+  $$('contaClientes').textContent = semFonte ? ` · falta fonte em ${semFonte} ${semFonte === 1 ? 'cliente' : 'clientes'}` : '';
+  document.querySelector('#painel .ola h2').textContent = cs.length ? 'Qual lata hoje?' : 'O muro está limpo.';
 
   if (!cs.length) {
     alvo.innerHTML =
-      '<div class="subtitulo">Nenhum cliente ainda. Use <b>+ Cliente</b> e cole o link de uma capa pronta no Figma.</div>';
+      '<div class="prat-vazia"><div class="lata-tracejada">+</div>' +
+      '<div><h3>Cada cliente vira uma lata.</h3><p>Com a cor, as fontes e a logo dele: cole o link de uma capa pronta no Figma.</p>' +
+      '<button class="acao" id="btPrimeiroCliente">Cadastrar o primeiro cliente</button></div></div>';
+    const cadastrar = () => $$('btNovoCliente').click();
+    alvo.querySelector('#btPrimeiroCliente').onclick = cadastrar;
+    const lata = alvo.querySelector('.lata-tracejada');
+    lata.tabIndex = 0;
+    lata.setAttribute('role', 'button');
+    lata.setAttribute('aria-label', 'Cadastrar o primeiro cliente');
+    lata.onclick = cadastrar;
+    lata.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cadastrar(); } };
+    desenharNuvem();
     return;
   }
 
-  for (const c of cs) {
-    const cores = Object.entries(c.cores).filter(([, v]) => /^#[0-9a-f]{3,8}$/i.test(v));
-    const cartao = document.createElement('div');
-    cartao.className = 'cartao';
-    cartao.title = 'Abrir no estúdio';
+  const sel = clienteEscolhido();
+  // quantas latas por prateleira: a largura da coluna dividida pela da lata (a janela vai de 980 a tela cheia)
+  const largura = alvo.clientWidth || 700;
+  const compacta = cs.length > 12;
+  alvo.classList.toggle('compacta', compacta);
+  const por = Math.max(3, Math.floor(largura / (compacta ? LATA_COMPACTA : LATA_LARGURA)));
+  const figuras = cs.map((c) => {
+    const { corpo, tampa } = corDoCliente(c);
+    const f = document.createElement('figure');
+    f.className = c.slug === sel?.slug ? 'sel' : '';
+    f.dataset.cliente = c.slug;
+    f.tabIndex = 0;
+    f.setAttribute('role', 'button');
+    f.title = c.nome;
+    f.style.setProperty('--lata', `${100 / por}%`);
+    const leg = document.createElement('figcaption');
+    leg.textContent = c.nome;
+    f.append(desenharLata(corpo, tampa), leg);
+    f.onclick = () => escolherCliente(c.slug);
+    // duplo clique vai direto ao estúdio, como o clique no cartão fazia antes
+    f.ondblclick = () => abrirEstudio(c.slug);
+    f.onkeydown = (e) => { if (e.key === 'Enter') abrirEstudio(c.slug); else if (e.key === ' ') { e.preventDefault(); escolherCliente(c.slug); } };
+    return f;
+  });
+  const nova = document.createElement('figure');
+  nova.className = 'nova';
+  nova.tabIndex = 0;
+  nova.setAttribute('role', 'button');
+  nova.style.setProperty('--lata', `${100 / por}%`);
+  nova.innerHTML = '<div class="lata-tracejada" aria-hidden="true">+</div><figcaption>Novo cliente</figcaption>';
+  nova.onclick = () => $$('btNovoCliente').click();
+  nova.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $$('btNovoCliente').click(); } };
+  figuras.push(nova);
+  for (let i = 0; i < figuras.length; i += por) {
+    const prat = document.createElement('div');
+    prat.className = 'prat';
+    prat.append(...figuras.slice(i, i + por));
+    alvo.appendChild(prat);
+  }
+  desenharNuvem();
+}
 
-    // A tarja no topo é a paleta do cliente: reconhecer pela cor é mais rápido
-    // que ler o nome.
-    const tarja = document.createElement('div');
-    tarja.className = 'tarja';
-    for (const [, cor] of cores.slice(0, 6)) {
-      const i = document.createElement('i');
-      i.style.background = cor;
-      tarja.appendChild(i);
-    }
-    if (!cores.length) tarja.style.background = 'var(--borda)';
+function escolherCliente(slug) {
+  localStorage.setItem('clientePainel', slug);
+  for (const f of document.querySelectorAll('#gradeClientes figure[data-cliente]')) f.classList.toggle('sel', f.dataset.cliente === slug);
+  desenharNuvem();
+}
 
-    const corpo = document.createElement('div');
-    corpo.className = 'corpo';
+/** A nuvem do cliente escolhido: as mesmas ações que o cartão tinha, com "Criar peça" em rosa. */
+function desenharNuvem() {
+  const alvo = $$('nuvemCliente');
+  alvo.innerHTML = '';
+  const c = clienteEscolhido();
+  if (!c) return;
+  const nuvem = document.createElement('div');
+  nuvem.className = 'nuvem';
+  const nome = document.createElement('strong');
+  nome.textContent = c.nome;
+  const info = document.createElement('div');
+  info.className = 'info';
+  const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+  // o número conta tudo o que o cadastro guarda da marca: cores, fontes e pesos, medidas e textos
+  info.title = 'Itens da marca: as cores, as fontes, as medidas e os textos guardados no cadastro';
+  info.textContent = `${plural(c.tokens, 'item da marca', 'itens da marca')} · ${plural(c.pecas, 'peça feita', 'peças feitas')} · ${c.fotosProntas ? plural(c.fotosProntas, 'foto no acervo', 'fotos no acervo') : 'acervo de fotos vazio'}`;
+  nuvem.append(nome, info);
 
-    const nome = document.createElement('div');
-    nome.className = 'nome';
-    nome.textContent = c.nome;
+  // A fonte da marca, escrita NA fonte da marca (como no cartão de antes), com o papel de cada uma.
+  const familia = c.tipografia?.headline_font;
+  if (familia) {
+    const linha = document.createElement('div');
+    linha.className = 'fonte-marca';
+    const daHeadline = (c.fontes || []).find((f) => f.papel === 'headline');
+    const amostra = document.createElement('span');
+    amostra.className = 'aa';
+    amostra.style.fontFamily = `'${familia}', sans-serif`;
+    amostra.style.fontWeight = daHeadline?.peso || 400;
+    amostra.textContent = 'Aa';
+    const PAPEL = { headline: 'principal', destaque: 'destaque', body: 'texto' };
+    const ordem = ['headline', 'destaque', 'body'];
+    const rot = document.createElement('small');
+    rot.textContent = [...(c.fontes || [])]
+      .sort((a, b) => ordem.indexOf(a.papel) - ordem.indexOf(b.papel))
+      .map((f) => `${PAPEL[f.papel] || f.papel}: ${f.familia} ${f.peso}`)
+      .join(' · ') || familia;
+    linha.append(amostra, rot);
+    nuvem.appendChild(linha);
+  }
 
-    const miudo = document.createElement('div');
-    miudo.className = 'miudo';
-    miudo.textContent = `${c.tokens} tokens · ${c.pecas} peça(s) geradas`;
-
+  const selos = document.createElement('div');
+  selos.className = 'selos';
+  const marcas = [];
+  // o que pede atenção leva o sinal (a máscara que escorre), não vermelho: vermelho fica para o erro
+  if (c.fontesFaltando) marcas.push(['sinal', c.fontesFaltando === 1 ? 'Falta o arquivo de 1 fonte' : `Falta o arquivo de ${c.fontesFaltando} fontes`]);
+  else if (c.tokens) marcas.push(['', 'pronto para gerar']);
+  if (c.fotos > c.fotosProntas) marcas.push(['', `${c.fotos - c.fotosProntas} foto(s) para classificar`]);
+  for (const [tipo, texto] of marcas) {
+    const s = document.createElement('span');
+    s.className = 's ' + tipo;
+    s.textContent = texto;
+    selos.appendChild(s);
+  }
+  const cores = Object.entries(c.cores || {}).filter(([, x]) => /^#[0-9a-f]{3,8}$/i.test(x));
+  if (cores.length) {
     const paleta = document.createElement('div');
     paleta.className = 'amostras-cor';
     for (const [chave, cor] of cores.slice(0, 8)) {
@@ -84,76 +222,81 @@ function desenharClientes() {
       i.title = `${chave}: ${cor}`;
       paleta.appendChild(i);
     }
-
-    // A fonte da marca, escrita NA fonte da marca.
-    const fonte = document.createElement('div');
-    fonte.className = 'amostra-fonte';
-    const familia = c.tipografia.headline_font;
-    if (familia) {
-      const linha = document.createElement('div');
-      const daHeadline = c.fontes.find((f) => f.papel === 'headline');
-      linha.style.fontFamily = `'${familia}', sans-serif`;
-      linha.style.fontWeight = daHeadline?.peso || 400;
-      linha.textContent = c.nome;
-      const rot = document.createElement('small');
-      // Com o PAPEL escrito na frente. A lista sem rótulo saía por ordem de
-      // papel (body, destaque, headline) e parecia dizer que a primeira era a
-      // principal — o autor leu "Unbounded · Instrument Serif · Unbounded" como
-      // fonte errada duas vezes. O papel resolve a dúvida em vez de explicá-la.
-      const PAPEL = { headline: 'principal', destaque: 'destaque', body: 'texto' };
-      const ordem = ['headline', 'destaque', 'body'];
-      rot.textContent =
-        [...c.fontes]
-          .sort((a, b) => ordem.indexOf(a.papel) - ordem.indexOf(b.papel))
-          .map((f) => `${PAPEL[f.papel] || f.papel}: ${f.familia} ${f.peso}`)
-          .join(' · ') || familia;
-      fonte.append(linha, rot);
-    }
-
-    const selos = document.createElement('div');
-    selos.className = 'selos';
-    const marcas = [];
-    if (c.fontesFaltando) marcas.push(['ruim', `${c.fontesFaltando} fonte(s) sem arquivo`]);
-    else if (c.tokens) marcas.push(['bom', 'pronto para gerar']);
-    marcas.push(['', c.fotosProntas ? `${c.fotosProntas} foto(s)` : 'acervo vazio']);
-    if (c.fotos > c.fotosProntas) marcas.push(['', `${c.fotos - c.fotosProntas} sem classificar`]);
-    for (const [tipo, texto] of marcas) {
-      const s = document.createElement('span');
-      s.className = 's ' + tipo;
-      s.textContent = texto;
-      selos.appendChild(s);
-    }
-
-    corpo.append(nome, miudo, paleta);
-    if (familia) corpo.appendChild(fonte);
-    corpo.appendChild(selos);
-    cartao.append(tarja, corpo);
-
-    cartao.onclick = () => abrirEstudio(c.slug);
-
-    // Editar a identidade sem abrir o estúdio: o painel é onde se cadastra.
-    const editar = document.createElement('button');
-    editar.textContent = 'identidade';
-    editar.style.cssText = 'font-size:10px;padding:4px 8px;margin-top:10px';
-    editar.onclick = (e) => {
-      e.stopPropagation();
-      abrirFolhaCliente(c);
-    };
-    corpo.appendChild(editar);
-
-    // Opções sem demanda (Story 1.3, 23/09/2026): uma frase e ele vê a peça em cada modelo.
-    const comFrase = document.createElement('button');
-    comFrase.textContent = 'opções com uma frase';
-    comFrase.className = 'principal';
-    comFrase.style.cssText = 'font-size:10px;padding:4px 8px;margin:10px 0 0 6px';
-    comFrase.onclick = (e) => {
-      e.stopPropagation();
-      abrirFolhaOpcoes({ slug: c.slug, nome: c.nome });
-    };
-    corpo.appendChild(comFrase);
-
-    alvo.appendChild(cartao);
+    nuvem.appendChild(paleta);
   }
+  if (marcas.length) nuvem.appendChild(selos);
+
+  const lin = document.createElement('div');
+  lin.className = 'lin';
+  const criar = document.createElement('button');
+  criar.className = 'acao';
+  criar.id = 'btCriarPeca';
+  criar.textContent = 'Criar peça';
+  criar.title = 'Abrir no estúdio';
+  criar.onclick = () => abrirEstudio(c.slug);
+  // Opções sem demanda (Story 1.3, 23/09/2026): uma frase e ele vê a peça em cada modelo.
+  const comFrase = document.createElement('button');
+  comFrase.textContent = 'Opções com uma frase';
+  comFrase.title = 'Escreva uma frase e veja a peça pronta em cada modelo';
+  comFrase.onclick = () => abrirFolhaOpcoes({ slug: c.slug, nome: c.nome });
+  lin.append(criar, comFrase);
+  nuvem.appendChild(lin);
+
+  const links = document.createElement('div');
+  links.className = 'links';
+  // Editar a identidade sem abrir o estúdio: o painel é onde se cadastra.
+  const editar = document.createElement('button');
+  editar.textContent = 'Editar cadastro';
+  editar.onclick = () => abrirFolhaCliente(c);
+  // os modelos com a cara dele: o mesmo "ver com a identidade de…" da grade de modelos
+  const dele = document.createElement('button');
+  dele.textContent = 'Modelos com a cara dele';
+  dele.onclick = () => {
+    painel.amostra = c.slug;
+    localStorage.setItem('amostraModelos', c.slug);
+    painel.filtroModelos = 'cliente';
+    irPara('modelos');
+    void desenharModelos();
+  };
+  links.append(editar, dele);
+  nuvem.appendChild(links);
+  alvo.appendChild(nuvem);
+}
+
+/** O menu do alto: Painel e Modelos trocam a vista; Demandas e Peças levam à coluna delas no painel. */
+function irPara(vista) {
+  const pn = $$('painel');
+  pn.dataset.vista = vista === 'modelos' ? 'modelos' : 'inicio';
+  for (const b of document.querySelectorAll('#navPainel button')) b.classList.toggle('on', b.dataset.vista === vista || (vista === 'inicio' && b.dataset.vista === 'inicio'));
+  if (vista === 'demandas' || vista === 'pecas') {
+    const alvo = $$(vista === 'demandas' ? 'secaoDemandas' : 'secaoPecas');
+    alvo.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  } else pn.scrollTop = 0;
+}
+for (const b of document.querySelectorAll('#navPainel button')) b.onclick = () => irPara(b.dataset.vista);
+$$('btIrModelos').onclick = () => irPara('modelos');
+$$('btIrLixeira').onclick = () => $$('btLixeira').click();
+// o atalho repete o botão da lixeira da grade (texto e visibilidade), sem lógica própria
+new MutationObserver(() => {
+  const b = $$('btLixeira');
+  $$('btIrLixeira').textContent = b.textContent.replace(/^lixeira/, 'Lixeira');
+  $$('btIrLixeira').classList.toggle('escondido', b.classList.contains('escondido'));
+}).observe($$('btLixeira'), { attributes: true, childList: true, characterData: true, subtree: true });
+$$('btFiltrarDemandas').onclick = () => {
+  const caixa = $$('filtroCaixa');
+  const abre = caixa.classList.toggle('fechado') === false;
+  $$('btFiltrarDemandas').setAttribute('aria-expanded', String(abre));
+  $$('btFiltrarDemandas').classList.toggle('principal', abre);
+  if (abre) caixa.querySelector('input[type=search]')?.focus();
+};
+// a prateleira refaz a conta de latas quando a janela muda de largura
+if (typeof ResizeObserver !== 'undefined') {
+  let ultima = 0;
+  new ResizeObserver(([e]) => {
+    const compacta = (painel.dados?.clientes?.length || 0) > 12;
+    const w = Math.floor(e.contentRect.width / (compacta ? LATA_COMPACTA : LATA_LARGURA));
+    if (w !== ultima && painel.dados) { ultima = w; desenharClientes(); }
+  }).observe($$('gradeClientes'));
 }
 
 const ordemDoDono = (m) => (m.dono && m.dono === painel.amostra ? 0 : !m.dono ? 1 : 2);
@@ -508,33 +651,43 @@ function desenharPecas() {
     alvo.innerHTML = '<div class="subtitulo">Nenhuma peça gerada ainda.</div>';
     return;
   }
+  // o código do modelo (tpl-card-01) não diz nada a ele: o nome do modelo, ou só o formato do que foi apagado
+  const nomeDoModelo = (codigo) => (painel.dados.modelos || []).find((m) => m.codigo === codigo)?.nome
+    || ({ capa: 'capa', card: 'card', carrossel: 'carrossel' }[String(codigo).split('-')[1]] || 'modelo apagado');
   for (const p of ps) {
+    const modelo = nomeDoModelo(p.modelo);
     const d = document.createElement('div');
     d.className = 'demanda';
     d.innerHTML =
+      (p.arquivo_path ? `<img class="colada" loading="lazy" decoding="async" alt="" height="150" src="${escaparTexto(arquivoUrl(p.arquivo_path))}">` : '<div class="colada sem">sem imagem</div>') +
       `<div class="quando">#${p.id}</div>` +
-      `<div class="oque">${escaparTexto(p.cliente)}<small>${escaparTexto(p.modelo)} · ${escaparTexto(p.status)}${p.entrega ? ' · ' + escaparTexto(p.entrega) : ''}</small></div>`;
+      `<div class="oque" title="${escaparTexto(`${modelo} · ${p.status}${p.entrega ? ' · ' + p.entrega : ''}`)}">${escaparTexto(p.cliente)}<small>${escaparTexto(modelo)} · ${escaparTexto(p.status)}${p.entrega ? ' · ' + escaparTexto(p.entrega) : ''}</small></div>`;
 
     // 🔴 Clicar tem que levar a algum lugar. Antes não abria nada — a lista era
     // um enfeite. Peça que foi para o Drive tem dois destinos possíveis (a pasta
     // e a tarefa), então quem clica escolhe; peça só gerada abre o arquivo.
     const destinos = [];
-    if (p.drive_url) destinos.push(['📁 Abrir no Drive', () => window.gerador.abrirLink(p.drive_url)]);
-    if (p.clickup_task_id) {
+    if (p.drive_url) destinos.push(['Abrir no Drive', () => window.gerador.abrirLink(p.drive_url)]);
+    if (p.clickup_task_id && !/^ad:/.test(p.clickup_task_id)) { // a do Cadu não tem página
       destinos.push([
         '↗ Abrir a tarefa no ClickUp',
         () => window.gerador.abrirLink(`https://app.clickup.com/t/${p.clickup_task_id}`),
       ]);
     }
-    if (p.arquivo_path) destinos.push(['🖼 Abrir a imagem', () => window.gerador.abrirNoSistema(p.arquivo_path)]);
+    if (p.arquivo_path) destinos.push(['Abrir a imagem', () => window.gerador.abrirNoSistema(p.arquivo_path)]);
     // Alteração (29/09/2026, pergunta dele: "quando tem alteração em alguma peça criada, temos
     // alguma ação para fazer esses ajustes?"): reabre a peça como estava, para gerar de novo.
-    if (p.tem_estado) destinos.unshift(['✏️ Ajustar (alteração)', () => void ajustarPeca(p.id)]);
+    if (p.tem_estado) destinos.unshift(['Ajustar (alteração)', () => void ajustarPeca(p.id)]);
 
     if (!destinos.length) {
       d.title = 'esta peça não tem arquivo nem link';
     } else {
       d.style.cursor = 'pointer';
+      // o foco é na peça inteira; as teclas dos botões de dentro (Ajustar, Abrir a imagem) são deles
+      d.tabIndex = 0;
+      d.setAttribute('role', 'group');
+      d.setAttribute('aria-label', `Peça ${p.id} de ${p.cliente}: Enter abre`);
+      d.onkeydown = (e) => { if (e.target === d && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); d.click(); } };
       d.title = destinos.map(([t]) => t).join(' · ');
       d.onclick = () => {
         // Um destino só: abre direto, sem perguntar o obvio.
@@ -556,6 +709,8 @@ function desenharPecas() {
       };
     }
 
+    // arquivo que sumiu do disco: a peça continua na lista, sem a imagem quebrada
+    d.querySelector('img.colada')?.addEventListener('error', (e) => { e.target.outerHTML = '<div class="colada sem">sem imagem</div>'; });
     alvo.appendChild(d);
   }
 }
@@ -567,23 +722,31 @@ const ROTULO_TIPO = { capa: 'Capa', estatico: 'Estático', carrossel: 'Carrossel
  * estático, capa (Story 1.5, pedido dele em 24/09/2026); "todas as capas" é a lista de capas de
  * todo o time, como era antes.
  */
+let pedidoDaLista = 0; // só a busca mais nova desenha: a antiga pode responder depois
 async function buscarDemandas() {
+  const pedido = ++pedidoDaLista;
   const alvo = $$('listaDemandas');
-  // o ClickUp é do espaço principal (Epic 010, regra 4); os outros espaços leem as demandas do app-design (10.5)
+  // nenhuma ferramenta é obrigatória: a origem (a pasta do Cadu, o ClickUp ou nenhuma) vem do núcleo
   const espaco = espacoAberto();
-  const doDesign = espaco !== 'principal';
-  $$('btTodasDemandas').classList.toggle('escondido', doDesign);
-  if (doDesign) {
-    const e = (painel.dados?.espacos || []).find((x) => x.slug === espaco);
-    if (!e?.demandas?.pasta) {
-      painel.demandas = [];
-      painel.vistas = [];
-      alvo.innerHTML = '<div class="subtitulo">O ClickUp está ligado só no espaço principal. Aqui as demandas vêm do app-design: cole a pasta das demandas em "Editar espaços" (no alto, no nome do espaço).</div>';
-      return;
-    }
-    painel.minhas = true;
+  const { fonte } = await window.gerador.fonteDasDemandas(espaco).catch(() => ({ fonte: null }));
+  if (pedido !== pedidoDaLista || espacoAberto() !== espaco) return;
+  painel.fonte = fonte;
+  $$('btDemandasPainel').classList.toggle('escondido', !fonte);
+  $$('btTodasDemandas').classList.toggle('escondido', fonte !== 'clickup');
+  if (!fonte) {
+    painel.demandas = [];
+    painel.vistas = [];
+    painel.selecionadas = new Set();
+    $$('navDemandasN').classList.add('escondido');
+    $$('filtroDemandasPainel').classList.add('escondido');
+    $$('btFiltrarDemandas').classList.add('escondido'); // sem lista, não há o que filtrar
+    desenharLote();
+    desenharSemFerramenta(alvo, espaco);
+    return;
   }
-  alvo.innerHTML = `<div class="subtitulo">buscando ${doDesign ? 'as demandas do app-design' : 'no ClickUp'}…</div>`;
+  $$('btFiltrarDemandas').classList.remove('escondido');
+  if (fonte === 'cadu') painel.minhas = true;
+  alvo.innerHTML = `<div class="subtitulo">buscando ${fonte === 'cadu' ? 'as demandas do Cadu' : 'no ClickUp'}…</div>`;
 
   let lista;
   // o "hoje" do "até sexta" vem do núcleo (fuso da Bahia, GERADOR_HOJE), a cada busca: virar o dia não
@@ -592,8 +755,10 @@ async function buscarDemandas() {
   try {
     if (painel.minhas) {
       // "atualizar" busca de novo no ClickUp; as outras recargas usam o que o núcleo guardou.
-      const r = await window.gerador.minhasDemandas({ forcar: painel.forcarDemandas, espaco: doDesign ? espaco : null });
+      const r = await window.gerador.minhasDemandas({ forcar: painel.forcarDemandas, espaco });
+      if (pedido !== pedidoDaLista) return;
       lista = r.demandas;
+      painel.semListas = !!r.semListas;
       painel.avisosDemandas = r.avisos || [];
       painel.forcarDemandas = false;
     } else {
@@ -601,11 +766,12 @@ async function buscarDemandas() {
         .map((c) => ({ ...c, tipo: 'capa', temModelo: true }));
     }
   } catch (e) {
+    if (pedido !== pedidoDaLista) return;
     alvo.innerHTML = `<div class="aviso erro">${escaparTexto(e.message)}</div>`;
     return;
   }
   // trocou de espaço enquanto o ClickUp respondia: a lista é do espaço principal, não entra no outro
-  if (espacoAberto() !== espaco) return;
+  if (pedido !== pedidoDaLista || espacoAberto() !== espaco) return;
 
   $$('btDemandasPainel').textContent = painel.minhas ? 'minhas ✓' : 'minhas';
   $$('btTodasDemandas').textContent = painel.minhas ? 'todas as capas' : 'todas as capas ✓';
@@ -617,6 +783,28 @@ async function buscarDemandas() {
   desenharDemandasDoPainel();
 }
 
+/**
+ * Sem ferramenta ligada: o app funciona inteiro assim, e a tela diz isso antes de oferecer as ligações. Nenhuma
+ * promessa além do que existe: há ligação pronta com o Cadu e com o ClickUp; as outras, a pessoa adapta.
+ */
+function desenharSemFerramenta(alvo, espaco) {
+  const temCliente = !!painel.dados?.clientes?.length;
+  alvo.innerHTML = `<div class="sem-ferramenta">
+      <b>Você não precisa de nenhuma ferramenta de tarefas.</b>
+      <p>${temCliente ? 'Crie a peça e escreva ou cole o texto nela.' : 'Cadastre um cliente, crie a peça e escreva ou cole o texto nela.'} Se quiser ver as suas demandas aqui, ligue uma destas:</p>
+      <div class="linha solta">
+        <button class="principal" data-acao="criar">${temCliente ? 'Criar uma peça' : 'Cadastrar um cliente'}</button>
+        <button data-acao="cadu">Ligar o Cadu</button>
+        ${espaco === 'principal' ? '<button data-acao="clickup">Ligar o ClickUp</button>' : ''}
+      </div>
+      <p class="subtitulo">Usa outra (Trello, Notion…)? Não há ligação pronta: cole o texto na peça ou peça à sua IA para adaptar, com o GUIA-DA-IA.md.</p>
+    </div>`;
+  const ao = (acao, fn) => { const b = alvo.querySelector(`[data-acao="${acao}"]`); if (b) b.onclick = fn; };
+  ao('criar', () => (temCliente ? void abrirEstudio(clienteEscolhido()?.slug) : void abrirFolhaCliente(null)));
+  ao('cadu', () => void editarEspacoAberto('eeDemandasEd'));
+  ao('clickup', () => void abrirFolhaAjustes());
+}
+
 let filtroPainel = null;
 function desenharDemandasDoPainel() {
   const alvo = $$('listaDemandas');
@@ -624,11 +812,18 @@ function desenharDemandasDoPainel() {
   filtroPainel ||= filtroDeDemandas($$('filtroDemandasPainel'), 'painel', desenharDemandasDoPainel, { prontos: { hoje: () => painel.hoje } });
   const vistas = filtroPainel.aplicar(lista);
   painel.vistas = vistas;
+  const n = $$('navDemandasN');
+  // o número do menu é o da lista "minhas" (o mesmo que a coluna mostra); em "todas as capas" ele some
+  n.textContent = vistas.length;
+  n.title = vistas.length === lista.length ? `${lista.length} demanda(s) abertas no seu nome` : `${vistas.length} de ${lista.length} demandas, com o filtro`;
+  n.classList.toggle('escondido', !painel.minhas || !vistas.length);
   desenharLote();
   alvo.innerHTML = '';
   if (!lista.length) {
-    alvo.innerHTML = espacoAberto() !== 'principal'
-      ? `<div class="subtitulo">Nenhuma demanda aberta na pasta do app-design.</div>${avisosDoDesign()}`
+    alvo.innerHTML = painel.fonte === 'cadu'
+      ? `<div class="subtitulo">Nenhuma demanda aberta na pasta do Cadu.</div>${avisosDoDesign()}`
+      : painel.minhas && painel.semListas
+      ? '<div class="subtitulo">O ClickUp está ligado, mas falta dizer em quais listas procurar. Peça à sua IA: o GUIA-DA-IA.md explica como.</div>'
       : painel.minhas
       ? '<div class="subtitulo">Nenhuma demanda aberta no seu nome. Veja <b>todas as capas</b>.</div>'
       : '<div class="subtitulo">Nenhuma capa aberta no ClickUp.</div>';
@@ -648,23 +843,32 @@ function desenharDemandasDoPainel() {
         : '';
     const d = document.createElement('div');
     d.className = 'demanda' + (c.bloqueada ? ' bloqueada' : '');
+    // a tampinha na cor do cliente (Muro): reconhecer a demanda pela cor, como a lata
+    const corDono = dono ? corDoCliente(dono).corpo : null;
     d.innerHTML =
       // DD/MM: "10-05" lia como 10 de maio sendo 5 de outubro (achado em 24/09/2026).
-      `<div class="quando">${c.dataPostagem ? `${c.dataPostagem.slice(8, 10)}/${c.dataPostagem.slice(5, 7)}` : '—'}</div>` +
+      `<div class="quando">${c.dataPostagem ? `${escaparTexto(c.dataPostagem.slice(8, 10))}/${escaparTexto(c.dataPostagem.slice(5, 7))}` : '—'}</div>` +
+      `<i class="tampinha${corDono ? '' : ' sem'}" style="${corDono ? `background:${corDono}` : ''}" aria-hidden="true"></i>` +
       `<div class="oque"><span class="tipo t-${escaparTexto(c.tipo)}">${escaparTexto(ROTULO_TIPO[c.tipo] || c.tipo)}</span>${escaparTexto(c.cliente || c.nome)}` +
       `<small>${escaparTexto(c.titulo ? `“${c.titulo.slice(0, 66)}”` : c.status)}` +
       `${c.bloqueada ? ` · ${escaparTexto(c.status)}` : ''}${motivo ? ` · ${escaparTexto(motivo)}` : ''}</small></div>`;
     // Com modelo, a linha abre o estúdio como sempre; sem, abre a tarefa no ClickUp.
+    const acao = d.querySelector('.oque');
+    if ((dono && c.temModelo) || c.url) {
+      acao.tabIndex = 0;
+      acao.setAttribute('role', 'button');
+      acao.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); d.click(); } };
+    }
     d.onclick = () => abrirDemandaDaLista(c);
     // A caixa do lote (9.2b), só nas "minhas": marca sem abrir o estúdio. Demanda que o app não monta
     // também pode ser marcada — a fila a devolve como "precisa de você", com o motivo.
-    // o lote é do espaço principal (lê e avisa o ClickUp): fora dela, sem a caixa
-    if (painel.minhas && espacoAberto() === 'principal') {
+    if (painel.minhas) {
       const caixa = document.createElement('input');
       caixa.type = 'checkbox';
       caixa.className = 'marcar-lote';
       caixa.dataset.tarefa = c.id;
       caixa.title = 'Marcar para preparar no lote';
+      caixa.setAttribute('aria-label', `Marcar ${c.cliente || c.nome || c.id} para preparar no lote`);
       caixa.checked = painel.selecionadas.has(String(c.id));
       caixa.onclick = (e) => {
         e.stopPropagation();
@@ -690,11 +894,11 @@ function desenharDemandasDoPainel() {
     }
     alvo.appendChild(d);
   }
-  if (espacoAberto() !== 'principal') alvo.insertAdjacentHTML('beforeend', avisosDoDesign());
+  if (painel.fonte === 'cadu') alvo.insertAdjacentHTML('beforeend', avisosDoDesign());
 }
 
 /** A regra da linha, a mesma para a lista e para o lote: estúdio se há cliente e modelo; senão, o ClickUp. */
-/** O arquivo do app-design que não deu para ler aparece na lista, com o porquê (não some calado). */
+/** O arquivo da pasta do Cadu que não deu para ler aparece na lista, com o porquê (não some calado). */
 function avisosDoDesign() {
   const a = painel.avisosDemandas || [];
   return a.length ? `<div class="aviso">${a.length} arquivo(s) da pasta não foram lidos: ${a.map(escaparTexto).join(' · ')}</div>` : '';
@@ -703,7 +907,7 @@ function avisosDoDesign() {
 function abrirDemandaDaLista(c) {
   const dono = c.slug ? painel.dados.clientes.find((x) => x.slug === c.slug) : null;
   if (dono && c.temModelo) return abrirEstudio(dono.slug, null, c.id);
-  // a do app-design não tem página para abrir: a linha já diz o motivo (cliente ou modelo faltando)
+  // a do Cadu não tem página para abrir: a linha já diz o motivo (cliente ou modelo faltando)
   return c.url ? window.gerador.abrirLink(c.url) : null;
 }
 
@@ -716,7 +920,7 @@ function abrirDemandaDaLista(c) {
 // corta com reticências (QA 9.2b: "…quebra n”" cortava no meio da palavra, sem sinal de corte)
 const encurtar = (t, n) => (String(t).length > n ? `${String(t).slice(0, n - 1).trimEnd()}…` : String(t));
 const demandaDaLista = (tarefa) => (painel.demandas || []).find((c) => String(c.id) === String(tarefa)) || null;
-// "Dr. Ivo Fila · “O que muda…”": só o cliente não diz qual das demandas dele está no meio
+// "Dr. Exemplo · “O que muda…”": só o cliente não diz qual das demandas dele está no meio
 const nomeNoLote = (tarefa) => {
   const c = demandaDaLista(tarefa);
   if (!c) return null;
@@ -740,7 +944,7 @@ function desenharLote() {
   const rodando = !!e?.rodando;
   const n = painel.selecionadas.size;
   alvo.innerHTML = '';
-  const marcando = painel.minhas && !!(painel.demandas || []).length;
+  const marcando = painel.minhas && !!painel.fonte && !!(painel.demandas || []).length;
   alvo.classList.toggle('escondido', !marcando && !painel.loteRecado && !loteVisivel());
 
   if (marcando) {
@@ -878,6 +1082,8 @@ function desenharChipLote() {
 /** O chip ou o aviso do sistema: de volta ao painel, com a caixa do lote à vista. */
 function irAoPainelDoLote() {
   if ($$('painel').classList.contains('escondido')) voltarAoPainel();
+  // o lote mora na coluna das demandas: aberto na vista Modelos, ele estaria escondido
+  if ($$('painel').dataset.vista !== 'inicio') irPara('inicio');
   $$('lotePainel')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
 
@@ -893,7 +1099,7 @@ async function prepararMarcadas() {
   const tarefas = lotePainel.naOrdemDaLista(painel.selecionadas, painel.demandas);
   if (!tarefas.length) return;
   const b = $$('btLotePreparar');
-  if (b) { b.disabled = true; b.textContent = 'conferindo o ClickUp…'; }
+  if (b) { b.disabled = true; b.textContent = painel.fonte === 'cadu' ? 'conferindo…' : 'conferindo o ClickUp…'; }
   try {
     const e = await window.gerador.loteIniciar({ tarefas });
     painel.selecionadas = new Set();
@@ -1103,7 +1309,7 @@ function abrirFolhaRenomear(m) {
   caixa.className = 'caixa';
   caixa.innerHTML = `
     <h3>Renomear modelo</h3>
-    <div class="subtitulo">${m.codigo} · o nome muda na grade, no estúdio e nas opções — o desenho continua o mesmo.</div>
+    <div class="subtitulo">${escaparTexto(m.codigo)} · o nome muda na grade, no estúdio e nas opções — o desenho continua o mesmo.</div>
     <label for="renNome">Nome</label>
     <input type="text" id="renNome" maxlength="80" />
     <div id="renAviso"></div>
@@ -1398,12 +1604,13 @@ window.gerador.versaoDoApp?.().then((v) => { const b = $$('btAtualizarApp'); if 
 
 async function abrirFolhaAjustes() {
   const folha = document.createElement('div');
-  folha.className = 'folha';
+  folha.className = 'folha folha-ajustes'; // gaveta à direita (muro.css)
   const caixa = document.createElement('div');
   caixa.className = 'caixa';
   folha.appendChild(caixa);
   document.body.appendChild(folha);
-  const fechar = () => folha.remove();
+  // a chave do ClickUp pode ter entrado ou saído: a lista de demandas acompanha
+  const fechar = () => { folha.remove(); void buscarDemandas(); };
   folha.onclick = (e) => { if (e.target === folha) fechar(); };
   const aviso = (texto, tipo = 'bom') => { caixa.querySelector('#ajAviso').innerHTML = texto ? `<div class="aviso ${tipo}">${texto}</div>` : ''; };
 
@@ -1414,32 +1621,33 @@ async function abrirFolhaAjustes() {
     const ONDE = { app: 'colada aqui ou vinda do outro computador', ambiente: 'do ambiente de teste' };
     desenharSeloSync(s);
     caixa.innerHTML = `
-      <h3>Ajustes</h3>
-      <label>Sincronia com o outro computador</label>
+      <div class="gaveta-topo"><h3>Ajustes</h3><button id="ajFechar">Fechar</button></div>
+      <div id="ajAviso"></div>
+      <div class="aj-tit">Sincronia com o outro computador</div>
       <div class="subtitulo">${s.ligada
         ? `Ligada · última: ${s.ultima ? new Date(s.ultima).toLocaleString('pt-BR') : 'ainda não'}${s.erro ? ` · <b>⚠ ${escaparTexto(s.erro)}</b>` : ''}`
         : 'Desligada neste computador. Cole a chave que o outro computador copiou.'}</div>
       <div class="linha solta" style="margin-top:8px">
-        ${s.ligada ? '<button id="ajSyncAgora" class="principal">Sincronizar agora</button><button id="ajCopiarChave" title="Para colar no outro computador">Copiar a chave</button>' : ''}
+        ${s.ligada ? '<button id="ajSyncAgora" class="acao">Sincronizar agora</button><button id="ajCopiarChave" title="Para colar no outro computador">Copiar a chave</button>' : ''}
       </div>
       <label for="ajChave" style="margin-top:10px">${s.ligada ? 'Trocar a chave' : 'Chave do outro computador'}</label>
       <div class="linha solta"><input type="text" id="ajChave" placeholder="cole aqui a chave" /><button id="ajLigar">Ligar</button></div>
-      <label style="margin-top:16px">Google Drive deste computador</label>
+      <div class="aj-tit">Google Drive deste computador</div>
       <div class="subtitulo">${g.conectado ? `Conectado${g.conta ? ` como <b>${escaparTexto(g.conta)}</b>` : ''}.` : 'Não conectado — baixar fotos e enviar artes pelo Drive pede o login uma vez em cada computador.'}</div>
       <div class="linha solta" style="margin-top:8px">
         ${g.conectado ? '<button id="ajGoogleSair">Desconectar</button>' : `<button id="ajGoogleEntrar" class="principal" ${g.temCliente ? '' : 'disabled title="sem o cliente OAuth do Google neste computador"'}>Conectar ao Google Drive</button>`}
       </div>
-      ${at?.mostrar ? `<label style="margin-top:16px">Atualização do app</label>
+      ${at?.mostrar ? `<div class="aj-tit">Atualização do app</div>
       <label class="linha solta" style="gap:8px;font-weight:normal"><input type="checkbox" id="ajAtualizaSozinho" ${at.ligada ? 'checked' : ''} /> Atualizar sozinho pela internet</label>
       <div class="subtitulo">${at.ligada ? 'Ligada: o app baixa a versão nova ao abrir e a cada 3 horas.' : 'Desligada: a versão nova vem pelo GitHub (Releases) — feche o app, baixe o zip e troque a pasta do app pela de dentro dele. Os dados ficam no AppData.'}</div>` : ''}
-      <label style="margin-top:16px">Fontes</label>
+      <div class="aj-tit">Fontes</div>
       <div class="subtitulo">As que o app tem — valem no editor, na importação do Figma e na escolha de fonte da peça. Viajam para o outro computador pela sincronia.</div>
       <div class="lista-fontes">${fontes.map((f) => `<div class="fonte-linha"><b style="font-family:'${esc(f.familia)}'">${esc(f.familia)}</b> <span class="subtitulo">${f.pesos.map((p) => NOME_PESO[p] || p).join(' · ')}${f.italicos.length ? ` · itálico: ${f.italicos.map((p) => NOME_PESO[p] || p).join(' · ')}` : ''}</span></div>`).join('') || '<div class="subtitulo">Nenhuma ainda.</div>'}</div>
       <div class="linha solta" style="margin-top:8px">
         <button id="ajFonteArquivo" class="principal" title=".ttf, .otf, .woff ou .woff2 — pode escolher vários">+ Adicionar arquivos de fonte…</button>
       </div>
       <div class="linha solta" style="margin-top:6px"><input type="text" id="ajFonteGoogle" placeholder="nome no Google Fonts (ex.: Playfair Display)" /><button id="ajFonteGoogleOk">+ Do Google Fonts</button></div>
-      <label style="margin-top:16px">Chaves das APIs</label>
+      <div class="aj-tit">Chaves das APIs</div>
       <div class="subtitulo">Cole uma vez num computador: ela vai cifrada para o outro pela sincronia. A chave nunca aparece de volta na tela.</div>
       ${Object.entries(chaves).map(([id, c]) => `
         <div class="linha solta" style="margin-top:8px">
@@ -1448,8 +1656,7 @@ async function abrirFolhaAjustes() {
           <input type="password" id="ajChave-${id}" placeholder="${c.dica}" autocomplete="off" style="flex:1" />
           <button data-chave="${id}">${c.tem ? 'Trocar' : 'Salvar'}</button>
         </div>`).join('')}
-      <div id="ajAviso"></div>
-      <div class="rodape"><button id="ajFechar">Fechar</button></div>`;
+    `;
     caixa.querySelector('#ajFechar').onclick = fechar;
     const chaveAt = caixa.querySelector('#ajAtualizaSozinho');
     if (chaveAt) chaveAt.onchange = async () => { await window.gerador.atualizacaoSozinha(chaveAt.checked); await desenhar(); aviso(chaveAt.checked ? 'Atualização sozinha ligada.' : 'Atualização sozinha desligada neste computador.'); };
@@ -1619,7 +1826,7 @@ function abrirFolhaDuplicar(m) {
  */
 function abrirFolhaOpcoes({ slug, nome, tarefa, titulo, tipo = 'capa' }) {
   const folha = document.createElement('div');
-  folha.className = 'folha';
+  folha.className = 'folha folha-opcoes';
   const caixa = document.createElement('div');
   caixa.className = 'caixa larga';
   caixa.innerHTML = `
@@ -1789,6 +1996,8 @@ async function abrirFolhaCliente(cliente, { aoFechar = carregarPainel } = {}) {
 
   const tok = () => cli?.tokens || {};
   caixa.innerHTML = `
+    <aside class="cad-lata" aria-hidden="true"><div class="cad-lugar"></div><strong></strong><p>A lata pega a cor de destaque assim que você escolhe.</p></aside>
+    <div class="cad-form">
     <h3 id="fTitulo">${cli ? `Cadastro · ${escaparTexto(cli.nome)}` : 'Novo cliente'}</h3>
     <div class="subtitulo">Tudo do cliente num lugar só: vale para todas as peças dele.</div>
     <div class="aviso escondido" id="fRecado"></div>
@@ -1796,7 +2005,7 @@ async function abrirFolhaCliente(cliente, { aoFechar = carregarPainel } = {}) {
     <section class="secao-cadastro">
       <div class="rotulo-secao">Quem é</div>
       <div class="linha">
-        <div style="flex:2"><label for="fNome">Nome (como vem no ClickUp)</label><input type="text" id="fNome" placeholder="Dra. Fulana de Tal" /></div>
+        <div style="flex:2"><label for="fNome">Nome do cliente</label><input type="text" id="fNome" placeholder="Dra. Fulana de Tal" /></div>
         <div style="flex:1"><label for="fSlug">Apelido</label><input type="text" id="fSlug" placeholder="drafulana" /></div>
       </div>
       <div class="linha">
@@ -1828,7 +2037,7 @@ async function abrirFolhaCliente(cliente, { aoFechar = carregarPainel } = {}) {
 
     <section class="secao-cadastro">
       <div class="rotulo-secao">Fotos no Drive</div>
-      <div class="subtitulo">As pastas onde ficam as fotos do cliente — o "📷 Fotos do cliente" do estúdio abre por aqui. Quantas precisar.</div>
+      <div class="subtitulo">As pastas onde ficam as fotos do cliente — o "Fotos do cliente" do estúdio abre por aqui. Quantas precisar.</div>
       <div id="fLinksFotos"></div>
       <button id="fMaisLinkFotos" style="margin-top:6px">+ link de pasta</button>
     </section>
@@ -1841,7 +2050,7 @@ async function abrirFolhaCliente(cliente, { aoFechar = carregarPainel } = {}) {
     <section class="secao-cadastro">
       <div class="rotulo-secao">Fontes</div>
       <div id="fFontes"></div>
-      <div class="subtitulo" style="margin-top:6px">A lista é das fontes instaladas no app. Falta alguma? ⚙ Ajustes → Fontes.</div>
+      <div class="subtitulo" style="margin-top:6px">A lista é das fontes instaladas no app. Falta alguma? Ajustes → Fontes.</div>
     </section>
 
     <details class="secao-cadastro" id="fAvancado">
@@ -1855,10 +2064,20 @@ async function abrirFolhaCliente(cliente, { aoFechar = carregarPainel } = {}) {
     </details>
 
     <div class="rodape">
-      <button class="principal" id="fSalvar">${cli ? 'Salvar' : 'Cadastrar'}</button>
       <button id="fCancelar">Fechar</button>
+      <button class="acao" id="fSalvar">${cli ? 'Salvar' : 'Cadastrar'}</button>
+    </div>
     </div>`;
   const $f = (sel) => caixa.querySelector(sel);
+  // a lata do cliente ao lado do formulário (visual Muro): a mesma da prateleira, com a cor e o nome digitados
+  const pintarLata = () => {
+    const digitada = $f('[data-grupo="cores"][data-chave="accent"]')?.value.trim();
+    const { corpo, tampa } = corDoCliente({ cores: { ...(cli?.tokens?.cores || {}), ...(HEX.test(digitada || '') ? { accent: digitada } : {}) } });
+    $f('.cad-lugar').replaceChildren(desenharLata(corpo, tampa));
+    $f('.cad-lata strong').textContent = $f('#fNome').value.trim() || 'Novo cliente';
+  };
+  caixa.addEventListener('input', pintarLata);
+  setTimeout(pintarLata, 0); // depois que os campos recebem o que o cliente já tem
   $f('#fCancelar').onclick = () => void fechar();
 
   const recado = (texto, tipo = 'atencao') => {
@@ -2140,6 +2359,8 @@ async function abrirEstudio(slug, modelo, tarefa, preenchido) {
   document.querySelector('.palco').classList.remove('escondido');
   document.getElementById('lateral')?.classList.remove('escondido');
 
+  mostrarPasso('texto'); // cada peça abre no primeiro passo (muro.js)
+
   await iniciarEstudio({ slug, modelo, tarefa, preenchido });
 }
 
@@ -2185,8 +2406,10 @@ async function carregarPainel() {
     document.head.appendChild(st);
   }
 
+  const n = (q, um, varios) => `${q} ${q === 1 ? um : varios}`;
   $$('painelSub').textContent =
-    `${d.clientes.length} cliente(s) · ${d.modelos.length} modelo(s) · ${d.pecas.length} peça(s) recentes`;
+    `${n(d.clientes.length, 'cliente', 'clientes')} · ${n(d.modelos.length, 'modelo', 'modelos')} · ${n(d.pecas.length, 'peça recente', 'peças recentes')}`;
+  $$('btIrModelos').textContent = `Modelos · ${d.modelos.length}`;
   desenharClientes();
   desenharPecas();
   await desenharModelos();
@@ -2494,18 +2717,24 @@ async function abrirEntradaEspaco({ podeVoltar = false } = {}) {
   $$('eeEditar').textContent = 'Editar espaços';
   $$('eeEditar').onclick = () => {
     const editando = grade.classList.toggle('editando');
+    $$('eeEntrar').classList.toggle('escondido', editando);
     $$('eeEditar').textContent = editando ? 'Pronto' : 'Editar espaços';
     $$('eeDica').textContent = editando ? 'Clique num espaço para renomear, trocar a cor ou apagar.' : podeVoltar ? 'Esc volta ao painel.' : 'Enter abre o último espaço.';
   };
 
   const fechar = () => { tela.classList.add('escondido'); document.removeEventListener('keydown', teclas, true); };
   const teclas = (ev) => {
-    if (ev.key === 'Escape' && podeVoltar && !tela.classList.contains('escondido')) { ev.preventDefault(); fechar(); }
+    if (ev.key === 'Escape' && podeVoltar && !ev.target.matches?.('.ee-form[data-espaco] input[type=text]') && !tela.classList.contains('escondido')) { ev.preventDefault(); fechar(); }
   };
   if (tela.teclas) document.removeEventListener('keydown', tela.teclas, true); // redesenhada: um ouvinte só
   document.addEventListener('keydown', teclas, true);
   tela.teclas = teclas;
   tela.fechar = fechar;
+  // a ação da tela: entrar no espaço marcado (o mesmo que o Enter ou o clique no cartão)
+  const doAtual = lista.find((e) => e.slug === atual);
+  $$('eeEntrar').textContent = `Entrar no ${doAtual?.nome || 'espaço'}`;
+  $$('eeEntrar').onclick = () => entrarNoEspaco(atual);
+  $$('eeEntrar').classList.toggle('escondido', !doAtual);
   $$('eeFechar').classList.toggle('escondido', !podeVoltar);
   $$('eeFechar').onclick = fechar;
   $$('eeDica').textContent = podeVoltar ? 'Esc volta ao painel.' : 'Enter abre o último espaço.';
@@ -2518,8 +2747,22 @@ async function abrirEntradaEspaco({ podeVoltar = false } = {}) {
  * área; sem, a cor do espaço em degradê com a inicial grande.
  */
 function capaDoEspaco(e) {
-  if (e.capaCaminho) return `<span class="ee-capa"><img src="${arquivoUrl(e.capaCaminho)}" alt="" /></span>`;
-  return `<span class="ee-capa sem-imagem" style="--cor:${e.cor}"><span>${escaparTexto(e.nome.slice(0, 1).toUpperCase())}</span></span>`;
+  if (e.capaCaminho) return `<span class="ee-capa"><img src="${escaparTexto(arquivoUrl(e.capaCaminho))}" alt="" /></span>`;
+  // sem capa: a prateleira do espaço, na cor dele, com até 4 latas (uma por cliente que ele tem)
+  const cor = /^#[0-9a-f]{3,8}$/i.test(e.cor || '') ? e.cor : '#6d6d76';
+  const latas = Array.from({ length: Math.min(4, e.clientes || 0) }, (_, i) => desenharLata(clarear(cor, i * 0.16), clarear(cor, 0.45 + i * 0.1)).outerHTML).join('');
+  return `<span class="ee-capa sem-imagem"><span class="ee-prat">${latas}</span></span>`;
+}
+
+/** Abre a edição do espaço em uso, já no campo pedido (o "Ligar o Cadu" da lista de demandas). */
+async function editarEspacoAberto(campo) {
+  await abrirEntradaEspaco({ podeVoltar: true });
+  const e = (painel.dados?.espacos || []).find((x) => x.slug === espacoAberto());
+  const cartao = document.querySelector('.ee-cartao.atual');
+  if (!e || !cartao) return;
+  const f = formularioDoEspaco(e, cartao, true);
+  cartao.replaceWith(f);
+  setTimeout(() => f.querySelector(`#${campo}`)?.focus(), 0); // depois do foco no nome, que o formulário dá sozinho
 }
 
 /**
@@ -2545,8 +2788,8 @@ function formularioDoEspaco(e, cartao, podeVoltar) {
       '<button id="eeGoogleCliente" class="escondido" title="O client_secret_….json do Google Cloud da conta pessoal">Escolher o cliente OAuth pessoal</button></div></div>') +
     // 10.4: o que é do espaço — a pasta do Drive (no principal, a que tem as pastas dos clientes)
     (e.slug === 'principal' ? '<label class="ee-rot">Pasta do Drive onde ficam os seus clientes (opcional)<input type="text" id="eeDriveEd" placeholder="https://drive.google.com/drive/folders/…" title="Dentro dela, uma pasta por cliente. É para lá que a arte vai quando você clica em Enviar" /></label>' : '<label class="ee-rot">Link da pasta do Drive (a que tem a "Posts")<input type="text" id="eeDriveEd" placeholder="https://drive.google.com/drive/folders/…" title="Ao enviar, a arte vai para a subpasta Posts desta pasta, em &quot;data título&quot;" /></label>') +
-    // 10.5: as demandas deste espaço vêm do app-design, por esta pasta
-    (e.slug === 'principal' ? '' : '<label class="ee-rot">Link da pasta das demandas (app-design)<input type="text" id="eeDemandasEd" placeholder="https://drive.google.com/drive/folders/…" title="O app-design publica cada demanda aqui; o painel lista e o estúdio monta" /></label>') +
+    // 10.5: as demandas do Cadu vêm por esta pasta, em qualquer espaço (opcional)
+    `<label class="ee-rot">Pasta de demandas do Cadu (opcional)<input type="text" id="eeDemandasEd" placeholder="https://drive.google.com/drive/folders/…" title="O Cadu grava cada demanda nesta pasta do Drive; o painel lista e o estúdio monta" />${e.slug === 'principal' ? '<small>Com a pasta, as demandas deste espaço vêm do Cadu, e não do ClickUp. O login do Google fica em ⚙ Ajustes.</small>' : ''}</label>` +
     (e.slug === 'principal' ? '' : `<div class="linha"><button id="eeApagar" title="${e.clientes ? 'Tem cliente: mude os clientes de espaço antes' : 'Apagar este espaço vazio'}">Apagar espaço</button></div>`) +
     '<span class="ee-erro" id="eeErroEd"></span>';
   f.querySelector('#eeNomeEd').value = e.nome;
@@ -2589,7 +2832,8 @@ function formularioDoEspaco(e, cartao, podeVoltar) {
     } catch (err) { erro(err); }
   };
   f.querySelector('#eeSalvar').onclick = () => void salvar();
-  f.querySelector('#eeNomeEd').onkeydown = (ev) => { if (ev.key === 'Enter') void salvar(); if (ev.key === 'Escape') { ev.stopPropagation(); f.replaceWith(cartao); } };
+  // Enter salva em qualquer campo; Esc fecha só a edição (o link colado não some com a tela inteira)
+  for (const campo of f.querySelectorAll('input[type=text]')) campo.onkeydown = (ev) => { if (ev.key === 'Enter') void salvar(); if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); f.replaceWith(cartao); } };
   f.querySelector('#eeCancelarEd').onclick = () => (capaAtual !== e ? void abrirEntradaEspaco({ podeVoltar }) : f.replaceWith(cartao));
   const apagar = f.querySelector('#eeApagar');
   if (apagar) {
@@ -2653,7 +2897,7 @@ function cartaoNovoEspaco() {
   const b = document.createElement('button');
   b.className = 'ee-cartao novo';
   b.id = 'eeNovo';
-  b.innerHTML = '<span class="ee-capa sem-imagem novo"><span>+</span></span><span class="ee-base"><span class="ee-cor">+</span><span class="ee-txt"><b>Novo espaço</b><small>ex.: loja</small></span></span>';
+  b.innerHTML = '<span class="ee-capa sem-imagem novo"><span class="lata-tracejada">+</span></span><span class="ee-base"><span class="ee-cor">+</span><span class="ee-txt"><b>Novo espaço</b><small>ex.: loja</small></span></span>';
   b.onclick = () => {
     const f = document.createElement('div');
     f.className = 'ee-cartao novo ee-form';

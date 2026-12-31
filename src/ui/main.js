@@ -1200,6 +1200,7 @@ canal('encaixar-copy', ({ modelo: codigo, quadros }) => {
  * casava por `includes` do sobrenome — "Dr. Exemplo" pegaria a "Dra. Segunda".
  */
 canal('capas-abertas', async (pedido) => {
+  if (!clickup.ligado()) return { capas: [], fonte: null };
   const r = await clickup.capasAbertas(pedido || {});
   r.capas = r.capas.map((c) => ({ ...c, slug: material.clienteDaDemanda(c)?.slug || null }));
   return r;
@@ -1212,15 +1213,19 @@ canal('capas-abertas', async (pedido) => {
  */
 // O miolo mora no núcleo desde a 9.1b (`demandas.demandasAbertas`, o mesmo que a CLI e o lote usam).
 canal('minhas-demandas', async ({ forcar, espaco } = {}) => {
-  // fora do espaço principal (Story 10.5): as demandas que o app-design publica na pasta do espaço
-  if (espaco && espaco !== 'principal') {
-    const r = await require('../core/demandas-do-design.js').listar(espaco);
+  // sem ferramenta ligada não há o que buscar: lista vazia, sem rede e sem erro (nenhuma é obrigatória)
+  const fonte = require('../core/espacos.js').fonteDasDemandas(espaco);
+  if (!fonte) return { demandas: [], avisos: [], fonte };
+  if (fonte === 'cadu') {
+    const r = { ...(await require('../core/demandas-do-design.js').listar(espaco || 'principal')), fonte };
     const tipos = new Set(modelos.listar().map((m) => m.tipo || 'capa'));
     r.demandas = r.demandas.map((x) => ({ ...x, slug: material.clienteDaDemanda(x)?.slug || null, temModelo: tipos.has(x.tipo) }));
     return r;
   }
-  return require('../core/demandas.js').demandasAbertas({ forcar });
+  return { ...(await require('../core/demandas.js').demandasAbertas({ forcar })), fonte, semListas: !Object.keys(clickup.LISTAS_DO_DESIGNER).length };
 });
+/** De onde vêm as demandas do espaço ('cadu', 'clickup' ou null) e se há chave do ClickUp: a tela só mostra o que serve. */
+canal('fonte-das-demandas', (espaco) => ({ fonte: require('../core/espacos.js').fonteDasDemandas(espaco), clickup: clickup.ligado() }));
 
 /**
  * As opções da demanda (ou de uma frase): o material da 1.1 em todos os modelos da 1.2.
@@ -1480,7 +1485,8 @@ canal('ler-figma', (url) => figma.lerFrame(url));
 /** Cadastra ou atualiza um cliente com os tokens que a pessoa confirmou. */
 canal('salvar-cliente', ({ slug, nome, figmaFileKey, tokens, espaco = null }) => {
   if (!slug || !nome) throw new Error('faltou o apelido ou o nome do cliente');
-  if (!/^[a-z0-9]+$/.test(slug)) {
+  // a regra é para cliente novo: o que veio da CLI (o do exemplo, `padaria-aurora`) já tem hífen e precisa salvar
+  if (!/^[a-z0-9]+$/.test(slug) && !base.consultarUm('SELECT 1 FROM cliente WHERE slug = ?', slug)) {
     throw new Error('o apelido só aceita letras minúsculas e números, sem espaço');
   }
 
@@ -1910,7 +1916,7 @@ function revisaoDoLote(id) {
         // a conferência final do envio (9.4b): de quem é e a pasta do dia (o dia vem do nome da tarefa,
         // como no envio — `clickup.dataDoNome`; sem data no nome, o envio usa hoje)
         cliente: rascunho?.slug ? clientePorSlug(rascunho.slug)?.nome || null : null,
-        dia: clickup.dataDoNome(d.nome || '') || tempo.hoje(),
+        dia: (/^ad:/.test(d.tarefa) ? d.dataPostagem : clickup.dataDoNome(d.nome || '')) || tempo.hoje(),
         // o "a copy mudou" compara com isto (gravado pela preparação no bloco `lote` do rascunho)
         atualizadaEm: rascunho?.origem === 'lote' ? rascunho.lote?.atualizadaEm || null : null,
         slug: rascunho?.slug || null,

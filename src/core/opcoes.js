@@ -55,7 +55,7 @@ function compativeis(clienteId, tipo = 'capa') {
 
 /** A pasta desta rodada: a tarefa, ou o cliente + um resumo da frase e da foto. */
 function chaveDa(m) {
-  if (m.tarefa?.id) return String(m.tarefa.id);
+  if (m.tarefa?.id) return require('./pastas.js').nomeDaTarefa(m.tarefa.id);
   const resumo = crypto
     .createHash('sha1')
     .update(`${m.frase || ''}|${m.foto?.caminho || ''}`)

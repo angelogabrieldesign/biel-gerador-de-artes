@@ -71,10 +71,9 @@ test('alcance: vazio = Principal; todos = qualquer espaço; um espaço = só ele
   assert.throws(() => espacos.exigirAlcance('xyz'), /não existe/);
 });
 
-test('modelos: o geral antigo é do espaço principal; "todos" e o do espaço servem a quem devem', () => {
+test('modelos: os de fábrica servem a todo espaço; o do espaço serve só a ele', () => {
   const [a, b] = modelos.listar().filter((m) => !m.dono).map((m) => m.codigo);
-  // antes de mexer: o cliente do 3D não vê os modelos antigos (eram do espaço principal)
-  assert.equal(modelos.servePara(modelos.porCodigo(a), 'tresd'), false);
+  assert.equal(modelos.servePara(modelos.porCodigo(a), 'tresd'), true);
   assert.equal(modelos.servePara(modelos.porCodigo(a), 'dra'), true);
   modelos.definirEspaco(a, 'todos');
   modelos.definirEspaco(b, 'loja');
@@ -125,7 +124,7 @@ test('sincronia: o cliente leva o espaço, e o registro antigo (sem o campo) nã
 
 test('o painel do espaço (10.2): o modelo de um cliente vai com o cliente; as peças, pelo cliente', () => {
   espacos.moverCliente('tresd', 'loja'); // o teste da sincronia o devolveu ao espaço principal
-  const [geral] = modelos.listar().filter((m) => !m.dono && !m.espaco);
+  const geral = {};
   assert.equal(modelos.noEspaco(geral, 'principal'), true);
   assert.equal(modelos.noEspaco(geral, 'loja'), false);
   assert.equal(modelos.noEspaco({ dono: 'tresd' }, 'loja'), true, 'o modelo só do cliente aparece no espaço dele');
@@ -234,7 +233,7 @@ test('o origem.json: sobe DEPOIS das artes, com a demanda do Design, o espaço, 
   const r = await enviarPeca({ pecaId: 9, data: '2026-10-28', cards: [3, 1] }, deps);
   assert.deepEqual(chamadas, ['01 - Card 1.png', '03 - Card 3.png', 'origem.json'], 'o origem.json vem por último');
   assert.deepEqual(origem, {
-    contrato: 'biel-origem',
+    contrato: 'angeloia-origem',
     versao: 1,
     demanda: { de: 'app-design', id: 'design-pj6-d3', noBiel: 'ad:pessoal:design-pj6-d3' },
     espaco: 'pessoal',
@@ -258,11 +257,11 @@ test('o origem.json da peça única e da demanda sem o Design (feita à mão): d
   assert.equal(origemDoPost({ peca: { slug: 'x', tipo: 'capa', cliente_nome: 'X', clickup_task_id: '86abc' }, espaco: 'x', data: '2026-10-25', titulo: 't', arquivos: ['t.png'] }).demanda, null);
 });
 
-test('sem a pasta "Posts" no espaço: não cria nem joga na raiz — avisa e nada sobe (quem cria é o Design)', () => {
+test('sem a pasta "Posts" no espaço: não cria nem joga na raiz — avisa e nada sobe (é onde o Cadu procura)', () => {
   const { pastaDosPosts } = require('../src/core/drive.js');
   const pasta = (name) => ({ id: name, name, mimeType: 'application/vnd.google-apps.folder' });
   assert.equal(pastaDosPosts([pasta('2. Shorts'), pasta('1. Posts'), pasta('Posts antigos')]).name, '1. Posts', 'a de nome mais curto');
-  assert.throws(() => pastaDosPosts([pasta('2. Shorts'), { id: 'a', name: 'posts.txt', mimeType: 'text/plain' }], 'Estúdio Exemplo'), /não tem a pasta "Posts".*Estúdio Exemplo.*Design.*Nada foi enviado/s);
+  assert.throws(() => pastaDosPosts([pasta('2. Shorts'), { id: 'a', name: 'posts.txt', mimeType: 'text/plain' }], 'Estúdio Exemplo'), /não tem a pasta "Posts".*Estúdio Exemplo.*Cadu.*Nada foi enviado/s);
 });
 
 // Google por espaço (26/10/2026): o envio do espaço pessoal vai pela conta Google DELE, nunca a do espaço principal.

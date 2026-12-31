@@ -2,7 +2,7 @@
 
 | O quê | Onde | Licença |
 |---|---|---|
-| Montserrat (fonte da tela) | `src/ui/render/fontes/` | SIL Open Font License 1.1 (texto em `src/ui/render/fontes/OFL.txt`) |
+| Montserrat, Unbounded e Figtree (fontes da tela) | `src/ui/render/fontes/` | SIL Open Font License 1.1 (texto em `src/ui/render/fontes/OFL.txt`) |
 | Electron | dependência (npm) | MIT |
 | Playwright | dependência (npm) | Apache-2.0 |
 | esbuild | dependência de desenvolvimento (npm) | MIT |

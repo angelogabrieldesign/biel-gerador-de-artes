@@ -238,7 +238,8 @@ const revisaoLote = (() => {
     if (rl.copy.mudou[d.tarefa] && revisavel(d)) {
       const s = bloco(null, 'rlCopy');
       s.classList.add('aviso', 'atencao');
-      s.innerHTML = '<span>a copy mudou no ClickUp depois da preparação — refazer?</span> <button id="rlRefazerCopy">Refazer com o mesmo modelo</button>';
+      s.innerHTML = '<span></span> <button id="rlRefazerCopy">Refazer com o mesmo modelo</button>';
+        s.querySelector('span').textContent = /^ad:/.test(d.tarefa) ? 'a demanda mudou no Cadu depois da preparação — refazer?' : 'a copy mudou no ClickUp depois da preparação — refazer?';
       s.querySelector('button').onclick = () => void refazer({ mesmoModelo: true });
     }
 
@@ -482,6 +483,7 @@ const revisaoLote = (() => {
       if (campo && nome) { campo.value = nome; campo.dispatchEvent(new Event('input')); }
       return;
     }
+    if (/^ad:/.test(d.tarefa)) { dizer('Esta demanda é do Cadu: abra por lá.', 'atencao'); return; }
     const url = (typeof demandaDaLista === 'function' && demandaDaLista(d.tarefa)?.url) || `https://app.clickup.com/t/${d.tarefa}`;
     await window.gerador.abrirLink(url);
     dizer('A tarefa abriu no navegador.', 'bom');

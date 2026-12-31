@@ -34,6 +34,7 @@ const local = (host) => /^(127\.\d+\.\d+\.\d+|localhost|\[?::1\]?)$/i.test(Strin
 if (DADOS) {
   const clickup = require(path.join(__dirname, '..', 'src', 'core', 'clickup.js'));
 
+  clickup.ligado = () => true; // com o falso, o ClickUp conta como ligado
   clickup.lerDemanda = async (entrada) => {
     const id = clickup.idDaTarefa(entrada);
     const d = ler().demandas?.[id];

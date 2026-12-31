@@ -1,0 +1,898 @@
+/* O visual Muro do Biel (24/12/2026).
+
+   Entrou por etapas. Etapa 1 (24/12/2026): o PAINEL, em #painel. Etapa 2 (31/12/2026): o resto — os tokens
+   subiram para :root e as telas estão mais abaixo, uma seção para cada (procure por "═══"). Este arquivo é
+   carregado depois do <style> do index.html e vence as regras de lá; as cores fixas claras de lá estão
+   todas trocadas aqui.
+
+   As regras que não se quebram:
+   - rosa SÓ na ação principal da tela (.acao); um por tela;
+   - verde SÓ em "pronta";
+   - o sinal é a máscara que escorre (--gota);
+   - Unbounded nos títulos, Figtree no resto.
+   A identidade das peças dos clientes não muda: miniatura e prévia são imagem do motor, e a amostra
+   da fonte da marca continua na fonte da marca (estilo inline, vence a herança). */
+
+@font-face { font-family: 'Muro Unbounded'; font-weight: 200 900; src: url('fontes/unbounded-var.woff2') format('woff2'); }
+@font-face { font-family: 'Muro Figtree'; font-weight: 300 500; src: url('fontes/figtree-400.woff2') format('woff2'); }
+@font-face { font-family: 'Muro Figtree'; font-weight: 600 900; src: url('fontes/figtree-600.woff2') format('woff2'); }
+
+:root {
+  --m-fundo: #111113; --m-sup: #1b1b1f; --m-sup2: #24242a;
+  --m-linha: #6d6d76; --m-linha2: #3a3a42;
+  --m-t1: #fafafa; --m-t2: #b9b9c1; --m-t3: #8f8f98; --m-tinta: #121214;
+  --m-rosa: #ff6fb5; --m-verde: #1fae55; --m-verde-t: #06210f;
+  --m-r-bt: 14px; --m-r-card: 22px;
+  --gota: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Cpath d='M2 2h36v17H24v4a4 4 0 0 1-8 0v-4H2z' fill='%23111113' stroke='%23fff' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E");
+  /* os nomes antigos, que os scripts usam em estilo inline, apontam para o Muro na tela toda */
+  --fundo: var(--m-fundo); --painel: var(--m-sup); --painel-2: var(--m-sup2); --borda: var(--m-linha2);
+  --texto: var(--m-t1); --suave: var(--m-t2); --azul: #fff; --azul-claro: #fff; --ok: var(--m-t1);
+  --erro: #ff8f87; --alerta: #f4b860; --verde-neon: #fff; --texto-fraco: var(--m-t2);
+  --papel: var(--m-sup2); --escuro: var(--m-fundo); --verde-claro: var(--m-sup2); --acento: #fff;
+  color-scheme: dark; /* os controles nativos escuros também no Windows (a lista aberta do <select>) */
+}
+
+#painel {
+  background: var(--m-fundo); color: var(--m-t1);
+  font: 400 15px/1.4 'Muro Figtree', system-ui, sans-serif;
+  padding: 0 32px 48px; container-type: inline-size;
+}
+#painel h1, #painel h2, #painel h3 { font-family: 'Muro Unbounded', 'Muro Figtree', sans-serif; letter-spacing: -.045em; line-height: 1.1; font-weight: 800; text-transform: none; color: var(--m-t1); }
+
+/* ── botões: borda de 2 px, nada cheio, a não ser a ação (rosa) e o ligado (branco) ── */
+#painel button {
+  font: 600 14px/1 'Muro Figtree', system-ui, sans-serif; min-height: 36px; padding: 0 12px;
+  background: transparent; color: var(--m-t1); border: 2px solid var(--m-linha); border-radius: 12px;
+}
+#painel button, #painel button:hover { box-shadow: none; transform: none; }
+#painel button:hover:not(:disabled) { border-color: #fff; background: transparent; }
+#painel button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#painel button.principal { border-color: #fff; background: transparent; }
+#painel button.ativo, #painel button.ligado { background: #fff; color: var(--m-tinta); border-color: #fff; }
+#painel button.acao {
+  background: var(--m-rosa); color: var(--m-tinta); border: 0; min-height: 52px; padding: 0 22px;
+  border-radius: 18px; font: 800 16px/1 'Muro Unbounded', sans-serif; letter-spacing: -.04em;
+}
+#painel button.acao:hover:not(:disabled) { background: var(--m-rosa); filter: brightness(1.06); }
+#painel .chip { border: 2px solid var(--m-linha2); background: transparent; color: var(--m-t2); font-size: 13px; }
+#painel .chip.sug { border-style: dashed; border-color: currentColor; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 2px 8px; }
+#painel input[type=text], #painel input[type=search], #painel select {
+  background: transparent; color: var(--m-t1); border: 2px solid var(--m-linha); border-radius: 12px; font-family: 'Muro Figtree', sans-serif;
+}
+#painel .subtitulo { color: var(--m-t2); font-size: 14px; }
+#painel .aviso { background: transparent; border: 2px solid var(--m-linha2); color: var(--m-t1); border-radius: 14px; }
+#painel .aviso.erro { border-color: var(--erro); color: var(--m-t1); }
+
+/* ── a moldura: Biel, menu e o que vale em toda tela ── */
+#painel .muro-topo {
+  position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 12px;
+  height: 68px; margin: 0 -32px; padding: 0 32px; background: var(--m-fundo);
+}
+#painel .muro-topo .biel { display: block; flex: none; width: 40px; }
+#painel .muro-topo .biel svg, #painel .muro-topo .nome { display: block; overflow: visible; }
+#painel .muro-topo nav { display: flex; gap: 2px; margin-left: 18px; flex: 1; min-width: 0; }
+#painel .muro-topo nav button { border: 0; min-height: 44px; padding: 0 12px; color: var(--m-t2); position: relative; font-size: 15px; }
+#painel .muro-topo nav button:hover:not(:disabled) { color: #fff; }
+#painel .muro-topo nav button.on { color: #fff; }
+#painel .muro-topo nav button.on::after {
+  content: ""; position: absolute; left: 50%; bottom: -15px; width: 26px; height: 19px; margin-left: -13px;
+  background: var(--gota) center / contain no-repeat;
+}
+#painel .muro-topo nav .n {
+  display: inline-block; min-width: 22px; margin-left: 6px; padding: 2px 6px; border: 2px solid #fff;
+  border-radius: 8px; font-size: 13px; color: #fff; text-align: center;
+}
+#painel .muro-topo .direita { display: flex; align-items: center; gap: 8px; flex: none; }
+#painel .muro-topo .direita button { min-height: 40px; }
+#painel .kbd { font: 600 13px 'Muro Figtree', sans-serif; color: var(--m-t2); border: 2px solid var(--m-linha2); border-radius: 8px; padding: 4px 7px; }
+#painel .bt-espaco i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+#painel #btAtualizarApp { font-size: 13px; }
+
+/* ── o miolo: prateleiras à esquerda, a nuvem e as demandas à direita ── */
+#painel .ola { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 10px 0 8px; }
+#painel .ola h2 { font-size: 40px; }
+#painel .ola .sub { color: var(--m-t2); margin-top: 6px; font-size: 15px; }
+#painel .muro-miolo { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 36px; align-items: start; }
+#painel .muro-dir { display: flex; flex-direction: column; gap: 28px; }
+
+/* a prateleira: as latas em pé numa tábua branca; o nome embaixo, em até duas linhas */
+#painel #gradeClientes { display: block; }
+#painel .prat { display: flex; gap: 0; align-items: flex-end; border-bottom: 7px solid #fff; height: 170px; margin-top: 10px; margin-bottom: 58px; }
+#painel .prat figure { position: relative; flex: 0 0 var(--lata, 100px); height: 100%; display: flex; align-items: flex-end; justify-content: center; cursor: pointer; margin: 0; }
+#painel .prat figure .lata { width: 62%; overflow: visible; transition: transform .18s cubic-bezier(.2,.8,.2,1); transform-origin: 50% 100%; }
+#painel .prat figure:hover .lata { transform: translateY(-4px); }
+#painel .prat figure.sel .lata { width: 62%; transform: translateY(-10px) rotate(-6deg) scale(1.22); }
+#painel .prat figcaption {
+  position: absolute; top: calc(100% + 15px); left: 2px; right: 2px; text-align: center;
+  font-size: 13px; line-height: 1.2; color: var(--m-t2);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
+}
+#painel .prat figure.sel figcaption { color: #fff; font-weight: 700; }
+#painel .prat figure:focus-visible { outline: 3px solid #fff; outline-offset: 4px; border-radius: 12px; }
+#painel .prat .nova .lata-tracejada {
+  width: 62%; aspect-ratio: 100 / 150; border: 3px dashed #fff; border-radius: 12px 12px 10px 10px;
+  display: grid; place-items: center; font: 300 34px 'Muro Unbounded', sans-serif; color: #fff; margin-bottom: 2px;
+}
+#painel .prat-vazia { display: grid; grid-template-columns: 120px 1fr; gap: 24px; align-items: center; padding: 18px 0 30px; }
+#painel .prat-vazia .lata-tracejada { width: 100px; aspect-ratio: 100/150; border: 3px dashed #fff; border-radius: 14px; display: grid; place-items: center; font: 300 40px 'Muro Unbounded', sans-serif; cursor: pointer; }
+#painel .prat-vazia h3 { font-size: 20px; }
+#painel .prat-vazia p { color: var(--m-t2); margin: 6px 0 14px; }
+
+/* a nuvem: o cliente escolhido, em branco, com a ação do painel */
+#painel .nuvem { color: var(--m-tinta); background: #fff; border-radius: 34px 34px 34px 10px; padding: 20px 22px 18px; }
+#painel .nuvem strong { display: block; font: 800 22px/1.1 'Muro Unbounded', sans-serif; letter-spacing: -.04em; overflow-wrap: anywhere; }
+#painel .nuvem .info { margin: 6px 0 4px; color: #3d3d44; font-size: 14px; }
+#painel .nuvem .selos { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 14px; }
+#painel .nuvem .selos .s { font-size: 13px; padding: 3px 9px; border-radius: 999px; border: 2px solid #c9c9cf; color: #3d3d44; background: transparent; }
+#painel .nuvem .selos .s.sinal { border: 0; padding: 3px 0; display: inline-flex; align-items: center; gap: 8px; color: var(--m-tinta); font-weight: 700; }
+#painel .nuvem .selos .s.sinal::before { content: ""; width: 24px; height: 18px; flex: none; background: var(--gota) center / contain no-repeat; }
+#painel .nuvem .fonte-marca { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 8px; color: #3d3d44; }
+#painel .nuvem .fonte-marca .aa { font-size: 26px; line-height: 1; color: var(--m-tinta); flex: none; }
+#painel .nuvem .fonte-marca small { font-size: 13px; line-height: 1.3; }
+#painel .nuvem .lin { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#painel .nuvem button { color: var(--m-tinta); border-color: #c9c9cf; }
+#painel .nuvem button:hover:not(:disabled) { border-color: var(--m-tinta); }
+#painel .nuvem button.acao { border: 0; }
+#painel .nuvem .chip.sug { color: var(--m-tinta); }
+#painel .nuvem .links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; }
+#painel .nuvem .links button {
+  border: 0; min-height: 32px; padding: 0; font-size: 14px; color: #3d3d44;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+#painel .nuvem .links button:hover:not(:disabled) { color: var(--m-tinta); }
+
+/* demandas: lista, não cartão; a cor do cliente numa tampinha */
+#painel .muro-dem > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+#painel .muro-dem h3 { font-size: 18px; }
+#painel .muro-dem header .lin { display: flex; flex-wrap: wrap; gap: 6px; }
+#painel .muro-dem header button { min-height: 32px; padding: 0 10px; font-size: 13px; border-radius: 10px; }
+#painel #listaDemandas { display: block; }
+#painel #listaDemandas .demanda {
+  display: flex; align-items: center; gap: 10px; padding: 9px 0; margin: 0;
+  background: transparent; border: 0; border-bottom: 2px solid var(--m-linha2); border-radius: 0; cursor: pointer;
+}
+#painel #listaDemandas .demanda:last-child { border-bottom: 0; }
+#painel #listaDemandas .demanda:hover { background: transparent; }
+#painel #listaDemandas .demanda:hover .oque { color: #fff; }
+#painel .demanda .quando { color: var(--m-t2); font-size: 13px; font-weight: 600; min-width: 40px; background: transparent; }
+#painel .demanda .oque { font-size: 14px; font-weight: 600; color: var(--m-t1); }
+#painel .demanda .oque small { color: var(--m-t2); font-size: 13px; font-weight: 400; }
+#painel .demanda .tipo { background: transparent; border: 2px solid var(--m-linha2); color: var(--m-t2); letter-spacing: .06em; }
+#painel .demanda .marcar-lote { width: 20px; height: 20px; accent-color: #fff; }
+#painel .demanda button.principal { min-height: 32px; font-size: 13px; }
+
+#painel .filtro-caixa.fechado { display: none; }
+#painel .filtro-caixa { margin-bottom: 8px; }
+#painel .lote-painel { margin-top: 12px; }
+#painel .demanda .tipo { font-size: 11px; padding: 1px 6px; border-radius: 6px; margin-right: 6px; vertical-align: 1px; }
+
+/* colado no muro: as últimas peças, coladas tortas */
+#painel .muro-cola h3 { font-size: 18px; margin: 4px 0 14px; }
+#painel #listaPecas { display: flex; flex-wrap: wrap; gap: 18px 14px; align-items: flex-start; }
+#painel #listaPecas .demanda {
+  display: block; width: 132px; padding: 0; margin: 0; background: transparent; border: 0; border-radius: 0;
+}
+#painel #listaPecas .demanda:nth-child(3n+2) { margin-top: 14px; }
+#painel #listaPecas .demanda:nth-child(4n) { margin-top: 8px; }
+#painel #listaPecas .colada { display: block; width: 100%; height: auto; border: 4px solid #fff; background: var(--m-sup); }
+#painel #listaPecas .colada.sem { aspect-ratio: 4 / 5; display: grid; place-items: center; color: var(--m-t3); font-size: 12px; border-style: dashed; }
+#painel #listaPecas .quando { display: none; }
+#painel #listaPecas .oque { font-size: 13px; margin-top: 8px; overflow-wrap: anywhere; }
+#painel #listaPecas .oque small { font-size: 12px; }
+#painel #listaPecas .destinos { display: flex; flex-direction: column; gap: 6px; }
+#painel #listaPecas .destinos button { min-height: 32px; font-size: 12px; text-align: left; }
+#painel .atalhos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+
+/* modelos: a mesma grade de hoje, com o chão do Muro */
+#painel .secao { max-width: none; margin: 0 0 34px; padding: 0; }
+#painel .secao > header { flex-wrap: wrap; }
+#painel .secao h2 { font-size: 26px; }
+#painel .modelo { background: var(--m-sup); border: 2px solid var(--m-linha2); border-radius: 16px; }
+#painel .modelo .nome { font-size: 14px; }
+#painel .modelo .miudo { font-size: 12px; color: var(--m-t2); }
+#painel .modelo button { min-height: 32px; font-size: 12px; padding: 0 6px; }
+#painel .grade-modelos .titulo-tipo { font: 600 12px 'Muro Figtree', sans-serif; letter-spacing: .08em; color: var(--m-t3); }
+#painel .modelo.marcado { outline: 3px solid #fff; }
+#painel .barra-marcados { border: 2px solid var(--m-linha2); border-radius: 14px; }
+
+/* qual vista está aberta: o painel (prateleiras) ou os modelos */
+#painel[data-vista="modelos"] .muro-inicio { display: none; }
+#painel:not([data-vista="modelos"]) .secao-modelos { display: none; }
+
+/* a janela do app: 1180 de largura, mínimo 980 */
+@container (max-width: 1150px) {
+  #painel .muro-miolo { grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; }
+  #painel .ola h2 { font-size: 34px; }
+  #painel .muro-topo nav button { padding: 0 9px; }
+}
+@container (max-width: 1000px) {
+  #painel .muro-miolo { grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; }
+  #painel .muro-topo .nome { display: none; }
+  #painel .muro-topo nav { margin-left: 8px; }
+  #painel #btAtualizarApp .longo { display: none; }
+}
+
+/* ── rodada 2 (revisão do @ux-design-expert, 24/12/2026) ── */
+#painel .bt-espaco { margin: 0; font-size: 14px; }
+#painel .muro-topo .direita button { height: 40px; min-height: 40px; line-height: 1; padding-top: 0; padding-bottom: 0; display: inline-flex; align-items: center; gap: 6px; }
+#painel .muro-topo nav button { height: 44px; }
+#painel .ola .sub .conta { color: var(--m-t2); font-size: 15px; margin: 0; }
+#painel .prat { height: 150px; margin-bottom: 52px; }
+#painel .prat figure .lata { width: 64%; }
+#painel .prat figure.sel .lata { width: 64%; transform: translateY(-8px) rotate(-6deg) scale(1.18); }
+#painel #gradeClientes.compacta .prat { height: 112px; margin-bottom: 44px; border-bottom-width: 6px; }
+#painel #gradeClientes.compacta .prat figure .lata { width: 58%; }
+#painel #gradeClientes.compacta .prat figcaption { font-size: 12px; top: calc(100% + 12px); }
+#painel #gradeClientes.compacta .prat .nova .lata-tracejada { width: 58%; font-size: 26px; }
+#painel .prat-vazia { border-bottom: 6px solid #fff; padding-bottom: 28px; margin-bottom: 40px; }
+#painel .prat-vazia button.acao { margin-top: 4px; }
+#painel #listaDemandas .demanda { box-shadow: none; }
+#painel .demanda .tampinha { flex: none; width: 12px; height: 20px; border-radius: 5px 5px 3px 3px; border: 2px solid #fff; }
+#painel .demanda .tampinha.sem { border-style: dashed; }
+#painel .demanda .marcar-lote {
+  appearance: none; -webkit-appearance: none; flex: none; width: 20px; height: 20px; margin: 0;
+  border: 2px solid var(--m-linha); border-radius: 5px; background: transparent; display: grid; place-items: center;
+}
+#painel .demanda .marcar-lote:checked { background: #fff; border-color: #fff; }
+#painel .demanda .marcar-lote:checked::after { content: ""; width: 5px; height: 10px; margin-top: -2px; border: solid var(--m-tinta); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+#painel .demanda .marcar-lote:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* o "Opções" de cada linha vira texto: botão com borda em toda linha brigava com a ação da tela */
+#painel #listaDemandas .demanda button.principal { border: 0; min-height: 32px; padding: 0 4px; color: var(--m-t2); text-decoration: underline; text-underline-offset: 3px; }
+#painel #listaDemandas .demanda button.principal:hover:not(:disabled) { color: #fff; }
+#painel #listaPecas { gap: 22px 16px; }
+#painel #listaPecas .demanda { width: auto; box-shadow: none; }
+#painel #listaPecas .colada { width: auto; height: 150px; max-width: 150px; }
+#painel #listaPecas .colada.sem { width: 120px; }
+#painel #listaPecas .oque { max-width: 150px; }
+
+@media (prefers-reduced-motion: reduce) {
+  #painel .prat figure .lata { transition: none; }
+}
+
+/* ── rodada 3 ── */
+/* o tema escuro também nos controles nativos: no Windows a lista aberta do <select> saía branco sobre branco */
+#painel { color-scheme: dark; }
+#painel select, #painel select option { background-color: var(--m-sup); color: var(--m-t1); }
+/* Demandas e Peças do menu rolam até a coluna: o título não pode ficar atrás da barra do alto (68 px) */
+#painel #secaoDemandas, #painel #secaoPecas { scroll-margin-top: 80px; }
+/* o lote na coluna das demandas (380 px): o recado ocupa a linha toda e os botões quebram embaixo —
+   numa linha só, "Lote pronto…", Revisar, Enviar e Cancelar não cabiam (test:lote-envio, 24/12/2026) */
+#painel .lote-topo { flex-wrap: wrap; }
+#painel .lote-topo b { flex: 1 1 100%; overflow-wrap: anywhere; }
+#painel .lote-topo button, #painel .lote-acoes button { white-space: normal; text-align: left; }
+#painel .lote-topo button { flex: 0 1 auto; max-width: 100%; min-width: 0; }
+/* o resultado de cada demanda: na coluna estreita o selo vai para a linha de cima */
+#painel .lote-item { flex-wrap: wrap; row-gap: 2px; }
+#painel .lote-item .selo { width: auto; flex: 1 1 100%; }
+#painel .lote-item:hover { background: var(--m-sup2); }
+/* verde só em "pronta"; o aviso e o erro com cor que se lê no fundo escuro */
+#painel .lote-item.s-pronta .selo { color: var(--m-verde); }
+#painel .lote-item.s-aviso .selo, #painel .envio-item.e-sem-aviso .selo { color: var(--alerta); }
+#painel .lote-item.s-precisa .selo, #painel .envio-item.e-falhou .selo { color: var(--erro); }
+#painel .envio-item.e-enviada .selo { color: var(--m-t1); }
+/* rótulo e metadado: 12–13 px no mínimo (medir-no-navegador da cara-propria, 24/12/2026). O "Opções"
+   de cada demanda traz font-size em estilo inline do painel.js: o !important é o que vence ele aqui. */
+#painel .demanda .tipo { font-size: 12px; }
+#painel #listaDemandas .demanda button.principal { font-size: 13px !important; }
+#painel #loteContador, #painel .lote-acoes .contador { font-size: 13px; }
+
+/* ── rodada 4 (revisão do @qa) ── */
+/* as fontes da tela têm nome próprio ("Muro …"): com o nome da fonte do cliente, a amostra "Aa" da nuvem
+   usaria o arquivo do app e esconderia que falta o do cliente */
+#painel .prat figcaption { overflow-wrap: normal; hyphens: auto; }
+#painel .nuvem .amostras-cor { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 10px; }
+#painel .nuvem .amostras-cor i { width: 22px; height: 22px; border-radius: 6px; border: 2px solid #c9c9cf; }
+#painel #btAtualizarApp .ico { flex: none; }
+#painel .prat-vazia .lata-tracejada { cursor: pointer; }
+#painel .muro-cola { margin-top: 22px; }
+
+/* ═══════════════════════════════════════════════════════════════════ etapa 2: a base de todas as telas
+   Seletores curtos de propósito: o #painel (etapa 1) tem id e continua valendo por cima. */
+html, body { background: var(--m-fundo); }
+body { font: 400 15px/1.4 'Muro Figtree', system-ui, sans-serif; color: var(--m-t1); }
+.ico { width: 18px; height: 18px; flex: none; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.muro-topo .biel { display: block; flex: none; width: 40px; }
+.biel svg { display: block; width: 100%; overflow: visible; }
+
+button {
+  font: 600 14px/1.15 'Muro Figtree', system-ui, sans-serif; min-height: 36px; padding: 0 12px;
+  background: transparent; color: var(--m-t1); border: 2px solid var(--m-linha); border-radius: 12px;
+  transition: border-color .15s, background-color .15s;
+}
+button:hover:not(:disabled) { border-color: #fff; background: transparent; }
+button:disabled { opacity: .5; }
+/* ligado (o que está valendo) e o passo principal de um bloco: branco cheio. Rosa é só a .acao da tela. */
+button.principal, button.ativo, button.on, button.ok { background: #fff; color: var(--m-tinta); border-color: #fff; box-shadow: none; }
+button.principal:hover:not(:disabled), button.ativo:hover:not(:disabled), button.on:hover:not(:disabled), button.ok:hover:not(:disabled) { background: #e6e6ea; border-color: #e6e6ea; color: var(--m-tinta); transform: none; }
+button.acao {
+  background: var(--m-rosa); color: var(--m-tinta); border: 0; min-height: 52px; padding: 0 22px;
+  border-radius: 18px; font: 800 16px/1.1 'Muro Unbounded', sans-serif; letter-spacing: -.04em;
+}
+button.acao:hover:not(:disabled) { background: var(--m-rosa); filter: brightness(1.06); }
+button.apagar { color: var(--erro); }
+button.principal.perigo { background: transparent; color: var(--erro); border-color: var(--erro); }
+button.so-icone { width: 40px; padding: 0; display: inline-grid; place-items: center; }
+/* o foco se vê em toda tela: branco por fora e escuro por dentro, para aparecer também sobre botão branco */
+:is(button, summary, a, select, textarea, input, label, [tabindex]):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+input[type=text], input[type=search], input[type=number], input[type=password], input:not([type]), select, textarea {
+  width: 100%; min-height: 40px; padding: 8px 12px; font: 600 14px/1.35 'Muro Figtree', system-ui, sans-serif;
+  background: transparent; color: var(--m-t1); border: 2px solid var(--m-linha); border-radius: 12px;
+}
+select, select option, select optgroup { background-color: var(--m-sup); color: var(--m-t1); }
+input::placeholder, textarea::placeholder { color: var(--m-t3); font-weight: 400; opacity: 1; }
+input:focus, select:focus, textarea:focus { outline: 3px solid #fff; outline-offset: 1px; }
+input[type=checkbox] {
+  appearance: none; -webkit-appearance: none; flex: none; width: 20px !important; height: 20px; margin: 0; cursor: pointer;
+  border: 2px solid var(--m-linha); border-radius: 6px; background: transparent; display: inline-grid; place-items: center; vertical-align: middle;
+}
+input[type=checkbox]:checked { background: #fff; border-color: #fff; }
+input[type=checkbox]:checked::after { content: ""; width: 5px; height: 10px; margin-top: -2px; border: solid var(--m-tinta); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+input[type=radio] { accent-color: #fff; width: 18px; height: 18px; }
+input[type=range] { appearance: none; -webkit-appearance: none; height: 24px; background: transparent; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 9px; background: var(--m-linha2); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -6px; border-radius: 50%; background: #fff; border: 3px solid var(--m-fundo); box-shadow: 0 0 0 2px #fff; }
+input[type=color] { border: 2px solid var(--m-linha); border-radius: 10px; background: transparent; }
+label { font-size: 13px; font-weight: 600; color: var(--m-t2); }
+.subtitulo { font-size: 13px; color: var(--m-t2); }
+.dica, .lateral .dica, .rl-dica { font-size: 12px; color: var(--m-t2); }
+summary { font-size: 13px !important; color: var(--m-t2) !important; font-weight: 600; border-radius: 8px; padding: 4px 0; }
+a { color: #fff; }
+h1, h2, h3 { font-family: 'Muro Unbounded', 'Muro Figtree', sans-serif; letter-spacing: -.045em; line-height: 1.1; font-weight: 800; color: var(--m-t1); }
+.rotulo-secao { font: 800 15px/1.2 'Muro Unbounded', sans-serif; letter-spacing: -.04em; text-transform: none; color: var(--m-t1); }
+.chip { border: 2px solid var(--m-linha2); background: transparent; color: var(--m-t2); font-size: 13px; font-weight: 600; padding: 4px 11px; border-radius: 999px; }
+.chip.bom { color: var(--m-t1); border-color: var(--m-linha); }
+.chip.ruim, .chip.estourou { color: var(--erro); border-color: var(--erro); }
+.chip.atencao { color: var(--alerta); border-color: var(--alerta); }
+
+/* recado: caixa com borda; o que pede atenção leva o sinal (a máscara que escorre). Nada de verde: verde é "pronta" */
+.aviso, .aviso.bom, .aviso.erro, .aviso.ruim, .aviso.atencao {
+  background: var(--m-fundo); color: var(--m-t1); border: 2px solid var(--m-linha2); border-radius: 14px;
+  padding: 9px 14px; font-size: 14px; font-weight: 600; line-height: 1.35;
+}
+.aviso.bom { border-color: var(--m-linha); }
+.aviso.erro, .aviso.ruim { border-color: var(--erro); }
+.aviso.atencao, .aviso.erro, .aviso.ruim { position: relative; padding-left: 48px; }
+.aviso.atencao::before, .aviso.erro::before, .aviso.ruim::before {
+  content: ""; position: absolute; left: 13px; top: 10px; width: 24px; height: 18px; background: var(--gota) center / contain no-repeat;
+}
+
+/* ═══════════════════════════════════════════════════════════════════ a barra do alto (estúdio, editor, lote) */
+.est-topo, .ed-topo, .rl-topo.muro-topo { display: flex; align-items: center; gap: 12px; height: 68px; min-width: 0; background: var(--m-fundo); color: var(--m-t1); padding: 0; }
+.moldura-biel { flex: none; display: flex; align-items: center; gap: 12px; } .moldura-biel .nome { display: block; overflow: visible; }
+.trilha { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; color: var(--m-t2); font-weight: 600; font-size: 15px; white-space: nowrap; margin-left: 10px; }
+.trilha > * + *::before { content: "/"; margin-right: 10px; color: var(--m-t3); font: 600 15px 'Muro Figtree', sans-serif; letter-spacing: 0; }
+.trilha button { border: 0; padding: 0 4px; min-height: 44px; font-size: 15px; color: var(--m-t2); }
+.trilha button:hover:not(:disabled) { color: #fff; }
+.trilha .onde { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.trilha .onde .titulo { display: none; } /* "Gerador de Artes": o Biel já diz onde ele está */
+.trilha .onde .subtitulo { font-size: 15px; font-weight: 700; color: #fff; margin: 0; }
+.muro-topo .direita, .ed-topo .rodape { display: flex; align-items: center; gap: 8px; flex: none; }
+.est-topo .direita button, .ed-topo .rodape button:not(.acao) { min-height: 42px; white-space: nowrap; }
+.est-topo #btDesfazer { display: inline-flex; align-items: center; gap: 8px; }
+.est-topo #btComandos { color: var(--m-t2); border-color: var(--m-linha2); font-size: 13px; }
+.chip-lote { white-space: nowrap; }
+
+/* ═══════════════════════════════════════════════════════════════════ estúdio */
+body:not(.no-painel) {
+  grid-template-columns: 300px minmax(0, 1fr) 292px; grid-template-rows: 68px minmax(0, 1fr);
+  gap: 0 22px; padding: 0 32px 20px;
+}
+@media (min-width: 1381px) { body:not(.no-painel) { grid-template-columns: 340px minmax(0, 1fr) 320px; } }
+body.no-painel .est-topo { display: none; }
+.est-topo { grid-column: 1 / -1; grid-row: 1; }
+.controles { grid-column: 1; grid-row: 2; }
+.palco { grid-column: 2; grid-row: 2; }
+.lateral { grid-column: 3; grid-row: 2; }
+
+/* a coluna da esquerda: demanda e cliente fixos no alto, os passos, o miolo que rola e o botão rosa no pé */
+.controles { background: transparent; box-shadow: none; padding: 0; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+.est-cima { flex: 0 1 auto; max-height: 52%; overflow-y: auto; overflow-x: hidden; }
+.controles fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.est-cima fieldset { border: 2px solid var(--m-linha2); border-radius: 16px; padding: 8px 12px 12px; margin-bottom: 8px; }
+.est-cima fieldset.fechado { padding: 6px 12px; }
+.est-cima fieldset > legend { float: left; width: 100%; font-size: 14px; padding: 4px 0; margin: 0; }
+.est-cima fieldset > legend ~ * { clear: both; } /* todos os irmãos: o primeiro pode estar escondido */
+.est-cima fieldset:nth-of-type(2) { border: 0; padding: 0 3px; margin: 0 0 6px; }
+.est-cima .quem { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.est-cima .quem select { min-height: 40px; padding: 4px 8px; font-size: 13px; text-overflow: ellipsis; }
+.est-cima fieldset > * { margin-top: 0 !important; } .est-cima fieldset > * + *:not(legend) { margin-top: 8px !important; } .est-cima fieldset > legend + * { margin-top: 0 !important; }
+.est-cima fieldset > :empty { display: none; }
+.est-cima .linha.solta > button { min-height: 36px; }
+.controles legend, .lateral legend { font: 800 15px/1.2 'Muro Unbounded', sans-serif; letter-spacing: -.04em; text-transform: none; color: var(--m-t1); padding: 0; margin: 14px 0 8px; }
+.est-cima fieldset:nth-of-type(2) > legend { display: none; } /* "Cliente e modelo": os dois seletores se explicam */
+#descModelo:empty { display: none; }
+#descModelo { margin-top: 6px; font-size: 12px; }
+
+.passos { flex: none; display: grid; grid-template-columns: .82fr .82fr 1.28fr .9fr; gap: 3px; margin: 2px 0 8px; padding: 3px; border: 2px solid var(--m-linha2); border-radius: 14px; }
+.passos button { border: 0; min-height: 40px; padding: 0 4px; border-radius: 10px; color: var(--m-t2); white-space: nowrap; }
+.passos button:hover:not(:disabled):not(.on) { color: #fff; }
+.passos button.on { background: #fff; color: var(--m-tinta); }
+.est-rola { flex: 1 1 0; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 3px 3px 16px; }
+.controles[data-passo="texto"] [data-no-passo]:not([data-no-passo="texto"]),
+.controles[data-passo="foto"] [data-no-passo]:not([data-no-passo="foto"]),
+.controles[data-passo="cor"] [data-no-passo]:not([data-no-passo="cor"]),
+.controles[data-passo="enviar"] [data-no-passo]:not([data-no-passo="enviar"]) { display: none; }
+/* "Este card" sem nada para mostrar (peça de um card só) não deixa o título solto */
+#fsEsteCard:not(:has(> :not(legend):not(.escondido):not(:empty))) { display: none; }
+.est-pe { flex: none; display: grid; gap: 8px; padding-top: 10px; }
+.est-pe button { width: 100%; }
+.est-pe #btEnviar { display: none; }
+.controles[data-passo="enviar"] .est-pe #btEnviar { display: block; order: 1; }
+.controles[data-passo="enviar"] .est-pe #btGerar { order: 2; background: transparent; color: #fff; border: 2px solid #fff; min-height: 44px; border-radius: 14px; font: 600 15px 'Muro Figtree', sans-serif; letter-spacing: 0; }
+.est-pe .subtitulo { order: 3; text-align: center; font-size: 12px; }
+
+.controles textarea { min-height: 52px; }
+.controles .conta { font-size: 12px; color: var(--m-t3); }
+.controles .conta.estourou { color: var(--erro); }
+.linha-cor span, .desliza span, .pesos-texto span, .estilos-marca .rot, .receitas .rot, .fontes-marca .rot, .variantes .rot, .tamanho-foto .rot, .tamanho-foto .dica { font-size: 12px; color: var(--m-t2); }
+.desliza span { width: 74px; } .desliza b { font-size: 13px; }
+:is(.controles, .lateral) :is(.linha.solta, .pesos-texto, .grade-botoes, .links-demanda, .variantes, .estilos-marca, .receitas, .cards-alvo, .ed-alinhar-botoes, .tamanho-foto, .alinhar, .foto-da-camada, .copiar-camada) button { font-size: 13px !important; min-height: 32px; padding: 0 10px !important; border-radius: 10px; }
+.grade-botoes > button { text-align: center; }
+.barra-quadros button { min-height: 32px; min-width: 32px; font-size: 13px; padding: 0 10px !important; border-radius: 10px; }
+.barra-quadros button.atual { background: #fff; color: var(--m-tinta); border-color: #fff; }
+.mais-caixa { min-height: 36px; border-style: dashed; }
+#chaveSoTexto { gap: 3px; padding: 3px; border: 2px solid var(--m-linha2); border-radius: 12px; width: max-content; max-width: 100%; }
+#chaveSoTexto:empty { display: none; }
+#chaveSoTexto button { border: 0; }
+#chaveSoTexto button:not(.principal) { color: var(--m-t2); }
+.texto-sel, .levar-estilo, .efeitos, .fila-cards { background: transparent; border: 2px solid var(--m-linha2); border-radius: 16px; padding: 12px; gap: 9px; }
+.fila-cards { border-color: #fff; }
+.fila-cards .fc-topo, .fila-cards .fc-conferencia { font-size: 13px; }
+.fila-cards .fc-conferencia, .fila-cards .fc-conferencia.fiel { background: var(--m-sup2); border-radius: 10px; }
+.fila-cards .fc-conferencia.difere { background: transparent; border: 2px solid var(--alerta); }
+.texto-sel .params label, .efeitos .params label { font-size: 12px; color: var(--m-t2); gap: 3px; }
+.texto-sel .params input, .efeitos .params input { min-height: 32px; padding: 2px 8px; font-size: 13px; }
+.texto-sel .chk, .levar-estilo .grupos label, .levar-estilo .chk { font-size: 13px; font-weight: 500; color: var(--m-t1); gap: 9px; align-items: center; }
+.texto-sel .alinhar button { padding: 0 !important; }
+.texto-sel .alinhar button.on, .levar-estilo .cards-alvo button.on, .estilos-marca button.on, .tamanho-foto button.on, .fontes-marca button.on, .tamanho-camada button.on { background: #fff; color: var(--m-tinta); border-color: #fff; box-shadow: none; }
+.levar-estilo .grupos { gap: 7px; }
+.levar-estilo .sincronia { background: transparent; border: 2px solid var(--m-linha2); border-radius: 12px; padding: 8px 10px; }
+.estilos-marca button .mais { color: inherit; }
+.fontes-marca button { font-size: 16px; min-height: 34px; padding: 0 10px; border-radius: 10px; }
+.fontes-marca button small, .fontes-lat small { font: 600 12px 'Muro Figtree', sans-serif; color: var(--m-t2); }
+.fontes-marca button.on small { color: var(--m-tinta); }
+.estilos-marca input, .receitas input { width: 130px; font-size: 13px; min-height: 32px; padding: 2px 10px; }
+.variantes .var { background: transparent; border: 2px solid var(--m-linha); padding: 2px 4px 2px 10px; font-size: 13px; }
+.variantes .var.atual { background: #fff; border-color: #fff; color: var(--m-tinta); }
+.variantes .var button { border: 0 !important; min-height: 28px; padding: 0 5px !important; }
+.linha-cor .amostra, .linha-cor input.amostra-fixa { width: 34px; height: 30px; min-height: 0; border-radius: 10px 10px 5px 5px; border: 2px solid #ffffff44; box-shadow: inset 0 -6px 0 rgb(0 0 0 / .2); }
+.linha-cor input.amostra-fixa { border: 2px dashed var(--m-linha); box-shadow: none; }
+.linha-cor input.amostra-fixa::-webkit-color-swatch { border-radius: 6px 6px 3px 3px; }
+.linha-cor .escolhida { outline: 3px solid #fff; outline-offset: 2px; }
+.linha-cor .amostra-modelo { min-height: 30px; font-size: 13px; padding: 0 10px; border-radius: 10px; }
+.linha-cor .mini-forma { border: 2px solid var(--m-linha2); background: var(--m-sup2); border-radius: 7px; }
+.linha-cor .mini-forma i { background: #fff; opacity: .85; }
+.linha-cor { gap: 9px; margin: 8px 0 12px; }
+#cores { grid-template-columns: 1fr; gap: 4px; } #cores label { font-size: 13px; }
+.linha-cor .todos-cards { font-size: 12px !important; min-height: 28px; }
+
+.fotos { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.fotos .item, .gerenciar-fotos label { border-radius: 10px; border: 2px solid #ffffff22; background: var(--m-sup2); }
+.fotos .item.ativa { border: 3px solid #fff; }
+.fotos .item.bloqueada { opacity: .5; }
+.fotos .item .tag { font-size: 11px; background: rgb(17 17 19 / .82); color: #fff; }
+.fotos .item .apagar-foto { min-height: 22px; font-size: 12px; border-radius: 7px; padding: 0 6px; background: rgb(17 17 19 / .85); color: #fff; }
+.fotos .item .apagar-foto.confirmar { background: #fff; color: #8a1d16; }
+.fotos .item .classificar { background: rgb(17 17 19 / .92); }
+.fotos .item .classificar select { font-size: 12px; min-height: 26px; padding: 0 4px; border-width: 1px; border-radius: 6px; }
+.gerenciar-fotos label.marcada { border: 3px solid var(--erro); }
+.gerenciar-fotos small { font-size: 12px; background: rgb(17 17 19 / .82); }
+#guardarFoto { background: transparent; border: 2px solid var(--m-linha2); border-radius: 14px; font-size: 13px; padding: 10px 12px; }
+#guardarFoto select, #guardarFoto button { font-size: 13px; min-height: 32px; padding: 0 10px; }
+#listaCapas button, #pastasDrive button { text-align: left; font-size: 13px; line-height: 1.3; padding: 8px 10px; border-radius: 12px; border-color: var(--m-linha2); }
+#listaCapas button b { font-size: 12px; color: var(--m-t2); } #listaCapas button i { font-size: 12px; color: var(--m-t1); }
+.filtro-demandas .chips-status button, .filtro-demandas .chips-prontos button, .filtro-demandas .chips-prontos select { font-size: 12px; min-height: 30px; padding: 0 10px; border-radius: 999px; }
+.filtro-demandas :is(.chips-status, .chips-prontos) :is(button, select).ativo { background: #fff; color: var(--m-tinta); border-color: #fff; }
+.filtro-demandas .contagem { font-size: 12px; }
+.comentario-demanda { border-left: 3px solid var(--m-linha); } .comentario-texto { font-size: 13px; }
+.resumo-identidade .mini { background-color: var(--m-sup2); border: 2px solid var(--m-linha2); border-radius: 10px; }
+.est-envio { padding-top: 6px; }
+.est-envio #linhaAvisarClickUp { margin-top: 14px !important; font-size: 14px !important; font-weight: 500; line-height: 1.35; }
+.est-prontos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 2px solid var(--m-linha2); }
+.est-prontos button { font-size: 13px; min-height: 40px; padding: 0 8px; }
+
+/* ── o palco: a parede branca em volta, a arte reta no meio com respiro ── */
+.palco { background: var(--m-sup); border: 6px solid #fff; border-radius: 28px; padding: 12px 14px; gap: 10px; min-width: 0; min-height: 0; justify-content: flex-start; }
+.palco .topografia { display: none; }
+.palco-info { flex: none; align-self: stretch; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; }
+.palco .chip, .palco .chip.bom { background: transparent; border: 2px solid var(--m-linha2); color: var(--m-t2); }
+.palco .chip.ruim, .palco .chip.estourou { color: var(--erro); border-color: var(--erro); }
+.palco .chip.atencao { color: var(--alerta); border-color: var(--alerta); }
+.controles .chk input, .levar-estilo input[type=checkbox] { width: 20px; }
+.palco label.chip { cursor: pointer; gap: 8px; margin: 0; padding: 3px 12px 3px 5px; }
+.palco button { background: transparent; border: 2px solid var(--m-linha); color: #fff; }
+.palco button:hover:not(:disabled) { background: transparent; border-color: #fff; }
+.palco button.principal, .palco button.principal:hover:not(:disabled) { background: #fff; color: var(--m-tinta); border-color: #fff; }
+/* a moldura cabe na sobra, pela altura e pela largura: assim a arte nunca encosta na parede nem é cortada */
+.palco-meio { flex: 1 1 0; align-self: stretch; min-height: 0; min-width: 0; container-type: size; display: grid; place-items: center; margin: 6px 10px; }
+.palco .moldura, .palco.com-faixa .moldura {
+  height: min(100cqh, calc(100cqw * var(--arte-a) / var(--arte-l))); aspect-ratio: var(--arte-l) / var(--arte-a);
+  border: 0; border-radius: 0; box-shadow: none; background: var(--m-fundo);
+}
+.moldura .vazio { color: var(--m-t2); font-size: 14px; }
+.guia .quadrado { border: 2px dashed #fff; outline: 1px solid rgb(18 18 20 / .4); outline-offset: 0; }
+.guia .etiqueta { left: 0; transform: translate(0, calc(-100% - 4px)); padding: 2px 7px; font: 600 12px 'Muro Figtree', sans-serif; letter-spacing: 0; text-transform: none; color: #fff; background: var(--m-tinta); border-radius: 6px; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; }
+/* sai de cima da arte: o "Card 1 de 5" mora na linha do alto do palco, como na prévia */
+.palco .nav-cards { position: static; transform: none; z-index: auto; background: var(--m-fundo); border: 2px solid var(--m-linha2); border-radius: 12px; font-size: 13px; font-weight: 600; padding: 1px 4px; white-space: nowrap; }
+.nav-cards button { font-size: 13px; min-height: 30px; padding: 0 9px !important; }
+.moldura .barra-texto, .grupo-sel .barra-grupo { background: var(--m-fundo); border: 2px solid #fff; border-radius: 12px; padding: 3px; gap: 0; box-shadow: none; width: max-content; max-width: calc(100% - 8px); flex-wrap: wrap; justify-content: center; }
+.moldura .barra-texto b { display: none; } /* o nome do texto já está no passo Texto e na lista de camadas */
+.moldura .barra-texto button, .grupo-sel .barra-grupo button { color: #fff !important; font-size: 13px; min-height: 28px; min-width: 26px; padding: 0 5px; border: 0 !important; border-radius: 8px; }
+.moldura .barra-texto button:hover { background: var(--m-sup2) !important; }
+.moldura .barra-texto button.on, .grupo-sel .barra-grupo button.on { background: #fff !important; color: var(--m-tinta) !important; }
+.moldura .barra-texto i { background: var(--m-linha2); }
+.moldura .mover-camada, .moldura .grupo-sel { border: 2px solid #fff; box-shadow: 0 0 0 1px var(--m-tinta), inset 0 0 0 1px var(--m-tinta); border-radius: 0; }
+.moldura .mover-camada span { background: #fff; color: var(--m-tinta); font: 700 12px/1 'Muro Figtree', sans-serif; border-radius: 6px; }
+.grupo-sel .item-grupo { border: 1px dashed #fff; outline: 1px dashed var(--m-tinta); }
+.moldura :is(.mover-camada, .grupo-sel) .alca { background: #fff; border: 2px solid var(--m-tinta); width: 12px; height: 12px; border-radius: 0; }
+.moldura .tercos i { border-left-color: #fff; box-shadow: 1px 0 0 rgb(18 18 20 / .55); }
+.moldura .tercos b { border-top-color: #fff; box-shadow: 0 1px 0 rgb(18 18 20 / .55); }
+.rotulo-antes { background: var(--m-fundo); border: 2px solid #fff; font-size: 13px; }
+.notas-card .pino, .notas-card .pino.feita { background: #fff; color: var(--m-tinta); border: 2px solid var(--m-tinta); font: 700 13px/1 'Muro Figtree', sans-serif; box-shadow: none; }
+.notas-card.colocando { background: rgb(255 255 255 / .08); }
+.faixa-cards { flex: none; gap: 12px; padding: 14px 10px 2px; align-items: flex-start; }
+.faixa-cards .mini { width: 66px; font-size: 12px; color: var(--m-t2); border-left: 0; padding-left: 0; }
+.faixa-cards .mini.cai { box-shadow: -4px 0 0 #fff; }
+.faixa-cards .tela { border: 2px solid var(--m-linha2); border-radius: 6px; background: var(--m-fundo); }
+.faixa-cards .mini.atual .tela { border: 3px solid #fff; margin: -1px; }
+.faixa-cards .mini.atual .num { color: #fff; font-weight: 700; }
+.faixa-cards .selo, .todos-cards .selo { background: #fff; color: var(--m-tinta); font: 700 11px/1 'Muro Figtree', sans-serif; padding: 4px 6px; border-radius: 6px; border: 2px solid var(--m-fundo); }
+.faixa-cards .selo.neutro, .todos-cards .selo.neutro { background: var(--m-sup2); color: #fff; }
+.relatorio-cards { flex: none; font-size: 13px; }
+.relatorio-cards .ok { color: var(--m-t1); }
+.relatorio-cards .problema { color: #fff !important; border-color: #fff !important; font-size: 13px; min-height: 30px; padding: 0 10px; }
+/* o conserto rápido ao lado do problema também se chama .acao no código, mas não é a ação da tela */
+.palco .relatorio-cards .acao { background: transparent; border: 2px solid var(--m-linha); color: #fff; font: 600 13px 'Muro Figtree', sans-serif; letter-spacing: 0; min-height: 30px; padding: 0 10px; border-radius: 10px; }
+.ferramentas-palco { flex: none; gap: 6px !important; }
+.ferramentas-palco button { font-size: 13px !important; min-height: 34px; padding: 0 11px !important; border-radius: 10px; }
+.palco #selos { flex: none; flex-wrap: wrap; justify-content: center; gap: 6px; } .palco #selos:empty { display: none; }
+.palco #recado { flex: none; max-width: 100%; max-height: 96px; overflow-y: auto; }
+.barra-sincronia { flex: none; background: transparent; border: 2px solid #fff; color: #fff; border-radius: 12px; font-size: 13px; }
+.palco > div.todos-cards { background: var(--m-sup); border-radius: 22px; }
+.todos-cards .grade { padding: 14px 10px; gap: 26px 16px; } .todos-cards .topo { color: #fff; font-size: 15px; margin-bottom: 0; } .todos-cards .topo span { color: var(--m-t2); }
+.todos-cards .item { color: var(--m-t2); font-size: 13px; }
+.todos-cards .tela { border: 4px solid var(--m-linha2); border-radius: 0; background: var(--m-fundo); }
+.todos-cards .item.atual .tela, .todos-cards .item:hover .tela { border-color: #fff; }
+
+/* pintando: o jato desce pela arte (o movimento da prévia), com o Biel e o que está acontecendo */
+.moldura .carregando { background: rgb(17 17 19 / .82); overflow: hidden; z-index: 6; }
+.moldura .carregando .dentro { display: grid; justify-items: center; gap: 14px; }
+.moldura .carregando .biel { display: block; width: 92px !important; }
+.moldura .carregando b { font: 800 20px/1.1 'Muro Unbounded', sans-serif; letter-spacing: -.045em; }
+.moldura .carregando .jato { position: absolute; left: -10%; right: -10%; top: 0; height: 18px; border-radius: 9px; background: #fff; filter: blur(6px); opacity: 0; animation: muro-jato 3s cubic-bezier(.45, 0, .2, 1) infinite; }
+@keyframes muro-jato { 0% { top: 0; opacity: 0; } 8% { opacity: .55; } 72% { top: 96%; opacity: .55; } 82%, 100% { top: 96%; opacity: 0; } }
+.atividade { right: 32px; bottom: 28px; background: var(--m-fundo); border: 2px solid #fff; border-radius: 14px; color: #fff; font-size: 14px; font-weight: 600; box-shadow: none; }
+.atividade i { border-color: var(--m-linha2); border-top-color: #fff; }
+
+/* ── a coluna da direita: as 4 abas de hoje ── */
+.lateral { background: transparent; border: 0; padding: 0 2px 20px 3px; gap: 12px; min-height: 0; scrollbar-gutter: stable; margin-right: -8px; }
+.abas-lat { gap: 0; top: 0; background: var(--m-fundo); padding: 0 0 6px; margin: 0; border: 0; }
+.abas-lat::before { content: ""; position: absolute; left: 0; right: 0; top: 44px; border-top: 2px solid var(--m-linha2); }
+.abas-lat button { min-height: 44px; font-size: 14px; padding: 0 2px; border: 0; border-radius: 10px; color: var(--m-t2); position: relative; }
+.abas-lat button:hover:not(:disabled) { color: #fff; background: transparent; }
+.abas-lat button.on, .abas-lat button.on:hover:not(:disabled) { background: transparent; color: #fff; }
+.abas-lat { padding-bottom: 14px; }
+.abas-lat button.on::after { content: ""; position: absolute; left: 50%; bottom: -13px; width: 26px; height: 20px; margin-left: -13px; background: var(--gota) center / contain no-repeat; }
+.lateral .lat-topo b { font: 800 15px/1.2 'Muro Unbounded', sans-serif; letter-spacing: -.04em; }
+.lateral .lat-topo { flex-wrap: wrap; } .lateral .lat-topo .so-icone { width: 36px; padding: 0; } .lateral .lat-topo button { white-space: nowrap; }
+.lateral .lat-topo button, .texto-sel .lat-topo button, .levar-estilo .lat-topo button { font-size: 13px; min-height: 32px; padding: 0 10px; border-radius: 10px; }
+.controles .lat-topo b { font-size: 14px; }
+#btMaisDegrade { font-size: 13px; min-height: 34px; }
+.lista-camadas { border: 0; border-radius: 0; overflow: visible; gap: 3px; }
+.lista-camadas .camada { grid-template-columns: 30px 26px 32px minmax(0, 1fr) 24px 24px !important; gap: 4px; background: transparent; border: 0; border-top: 2px solid transparent; border-radius: 12px; padding: 6px 6px; font-size: 14px; }
+.lista-camadas .camada:hover { background: var(--m-sup); }
+.lista-camadas .camada.sel { background: var(--m-sup2); outline: 2px solid #fff; outline-offset: -2px; }
+.lista-camadas .camada.cai { border-top-color: #fff; border-radius: 0; }
+.lista-camadas button { border: 0; min-height: 30px; font-size: 14px; color: var(--m-t2); display: grid; place-items: center; border-radius: 8px; }
+.lista-camadas button:hover:not(:disabled) { color: #fff; background: var(--m-linha2); }
+.lista-camadas .trava { opacity: .55; } .lista-camadas .trava.on { opacity: 1; color: #fff; }
+.lista-camadas .th { width: 32px; height: 32px; border-radius: 8px; border: 2px solid var(--m-linha2); background-color: var(--m-sup2); color: #fff; font: 800 13px/1 'Muro Unbounded', sans-serif; }
+.lista-camadas .nome small { font-size: 12px; color: var(--m-t2); }
+.lista-camadas .nome b .fx { font-size: 11px; }
+.camada-sel { border: 2px solid var(--m-linha2); border-radius: 18px; padding: 12px; gap: 8px; }
+.camada-sel .modo { font-size: 13px; min-height: 34px; padding: 0 12px; }
+.camada-sel input { min-height: 34px; padding: 2px 8px; font-size: 13px; }
+.camada-sel .mescla { grid-template-columns: 1fr 62px 14px; font-size: 13px; }
+.lista-modos { background: var(--m-fundo); border: 3px solid #fff; border-radius: 16px; box-shadow: none; top: 52px; left: 12px; right: 12px; }
+.lista-modos .grp { font-size: 12px; } .lista-modos button { font-size: 14px; min-height: 30px; border-radius: 9px; }
+.lista-modos button:hover, .lista-modos button.atual { background: #fff; color: var(--m-tinta); }
+:is(.foto-da-camada, .tamanho-camada) span { font-size: 13px; color: var(--m-t2); }
+.tamanho-camada input[type=number] { width: 66px; flex: none; }
+.tamanho-camada button { min-height: 32px; min-width: 32px; padding: 0 8px; font-size: 13px; border-radius: 10px; }
+.tamanho-camada { margin-top: 0; flex-wrap: wrap; } .foto-da-camada, .alinhar-camada, .cor-da-camada { margin-top: 0; }
+.alinhar-camada button { min-width: 34px; min-height: 32px; padding: 0; display: grid; place-items: center; border-radius: 10px; }
+.efeitos .ef > label { font-size: 13px; color: var(--m-t1); gap: 9px; }
+.efeitos .params { padding-left: 29px; gap: 6px; }
+.lista-historico { background: transparent; border: 0; border-radius: 0; max-height: 300px; }
+.lista-historico .passo { font-size: 14px; font-weight: 500; min-height: 36px; padding: 6px 4px; border-bottom: 2px solid var(--m-linha2); color: var(--m-t2); }
+.lista-historico .passo:hover:not(:disabled) { color: #fff; border-color: var(--m-linha2); }
+.lista-historico .passo.atual { background: transparent; color: #fff; font-weight: 700; padding-left: 34px; position: relative; }
+.lista-historico .passo.atual::before { content: ""; position: absolute; left: 2px; top: 9px; width: 24px; height: 18px; background: var(--gota) center / contain no-repeat; }
+.lista-historico .passo.futuro { opacity: 1; color: var(--m-t3); text-decoration: line-through; }
+.historico-lat, .notas-lat { border-top: 0; padding-top: 0; gap: 10px; }
+.nova-versao { gap: 8px; } .nova-versao input { min-height: 38px; font-size: 14px; } .nova-versao button { font-size: 13px; }
+.lista-versoes .versao { background: transparent; border: 0; border-bottom: 2px solid var(--m-linha2); border-radius: 0; padding: 4px 0; font-size: 14px; }
+.lista-versoes .versao .n { font-size: 14px; } .lista-versoes .versao .q { font-size: 12px; color: var(--m-t2); } .lista-versoes .versao .x { font-size: 13px; min-height: 30px; padding: 0 8px; }
+.lista-notas .nota, .lista-notas .nota.feita { background: transparent; border: 2px solid var(--m-linha2); border-radius: 14px; padding: 9px 11px; font-size: 14px; grid-template-columns: 22px 1fr auto; }
+.lista-notas .nota.feita { color: var(--m-t3); }
+.lista-notas .nota input { width: 20px; } .lista-notas .nota button { min-height: 28px; padding: 0 6px; }
+.marca-lat .rot-sec, .rot-bib { font: 600 12px 'Muro Figtree', sans-serif; letter-spacing: .06em; color: var(--m-t2); }
+.paleta-marca .cor { font-size: 14px; }
+.paleta-marca .tons i { width: 30px; height: 28px; border-radius: 8px 8px 4px 4px; border: 2px solid #ffffff33; }
+.paleta-marca .fora i::after { background: #fff; color: var(--m-tinta); }
+.fontes-lat div { background: transparent; border: 2px solid var(--m-linha2); border-radius: 12px; padding: 8px 12px; }
+#fsBiblioteca { border: 0; padding: 0; margin: 0; min-width: 0; }
+.lista-bib .dica { font-size: 13px; }
+.item-bib { padding: 6px; border: 2px solid transparent; border-radius: 12px; } .item-bib:hover { border-color: var(--m-linha); }
+.item-bib .th-bib { border-radius: 8px; } .item-bib .nome { font-size: 14px; } .item-bib button { min-height: 30px; font-size: 13px; }
+.item-bib button.confirmar { background: #fff; color: #8a1d16; }
+
+/* ── a janela estreita (o mínimo é 980): as abas viram um trilho; clicar abre a aba por cima do palco ── */
+@media (max-width: 1040px) {
+  body:not(.no-painel) { grid-template-columns: 280px minmax(0, 1fr) 58px; gap: 0 18px; }
+  .lateral { position: relative; z-index: 8; margin: 0; padding: 0; overflow: visible; }
+  .lateral:not(.aberta) > :not(.abas-lat) { display: none !important; }
+  .abas-lat { flex-direction: column; gap: 6px; padding: 0; }
+  .abas-lat::before { display: none; }
+  .abas-lat button { writing-mode: vertical-rl; width: 58px; min-height: 0; padding: 14px 0; border: 2px solid var(--m-linha2); border-radius: 12px; flex: none; }
+  .lateral.aberta .abas-lat button.on, .abas-lat button.on { border-color: var(--m-linha); }
+  .lateral.aberta .abas-lat button.on { background: #fff; color: var(--m-tinta); border-color: #fff; }
+  .abas-lat button.on::after { display: none; }
+  .lateral.aberta { justify-self: end; display: grid; grid-template-columns: minmax(0, 1fr) 58px; align-content: start; gap: 12px 14px; max-height: 100%; overflow-y: auto; background: var(--m-fundo); }
+  .lateral.aberta > :not(.abas-lat) { grid-column: 1; min-width: 0; }
+  .lateral.aberta { width: 388px; border: 3px solid #fff; border-radius: 22px; padding: 14px 10px 14px 14px; }
+  .lateral.aberta .abas-lat { grid-column: 2; grid-row: 1 / span 40; align-self: start; top: 0; }
+  .passos button { font-size: 13px; } .est-topo .moldura-biel .nome { display: none; }
+  .palco { padding: 12px 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moldura .carregando .jato, .atividade i { animation: none; }
+  .moldura .carregando .jato { display: none; }
+  button { transition: none; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════ folhas e diálogos */
+.folha { background: rgb(8 8 9 / .84); }
+.folha .caixa { background: var(--m-fundo); border: 4px solid #fff; border-radius: 28px; box-shadow: none; padding: 24px 26px; scrollbar-gutter: stable; }
+.folha h3 { font: 800 22px/1.15 'Muro Unbounded', sans-serif; letter-spacing: -.045em; margin-bottom: 6px; overflow-wrap: anywhere; }
+.folha .rodape, .conferencia .acoes, .duelo .acoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.folha .rodape button { flex: 0 1 auto; min-height: 44px; }
+/* a ação do diálogo é o rosa da vez (a tela de trás está coberta) e fica sempre à direita */
+.folha :is(.rodape, .acoes) > button.principal:not(.perigo) { order: 9; background: var(--m-rosa); color: var(--m-tinta); border: 0; min-height: 52px; padding: 0 22px; border-radius: 18px; font: 800 16px/1.1 'Muro Unbounded', sans-serif; letter-spacing: -.04em; }
+.folha :is(.rodape, .acoes) > button.principal:hover:not(:disabled) { filter: brightness(1.06); }
+.folha .rodape > button.principal.perigo { order: 9; min-height: 52px; padding: 0 22px; border-radius: 18px; }
+.folha .lista button { min-height: 44px; }
+.linha-lixeira { border-bottom: 2px solid var(--m-linha2); padding: 14px 0; } .linha-lixeira .miudo { font-size: 13px; color: var(--m-t2); }
+.fig-camadas { gap: 10px; } .fig-camada .fig-nome { font-size: 14px; } .fig-posicao { font-size: 14px; }
+.fig-camada .chip { width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 9px; }
+.radios-alcance label { color: var(--m-t1); font-size: 14px; }
+
+/* conferência */
+.conferencia .itens-conf { border: 0; border-radius: 0; margin: 14px 0; }
+.conferencia .conf-item { grid-template-columns: 28px 1fr auto; font-size: 15px; padding: 12px 0; border-bottom: 2px solid var(--m-linha2); }
+.conferencia .conf-item button { font-size: 13px; min-height: 34px; }
+.conf-item b { display: grid; place-items: center; width: 24px; height: 24px; font-size: 13px; line-height: 1; border-radius: 50%; flex: none; }
+.conferencia .conf-item.conf-ok b, .rl-bloco .conf-ok b { color: #fff; border: 2px solid #fff; }
+.conferencia .conf-item.conf-erro b, .rl-bloco .conf-erro b { color: var(--erro); border: 2px solid var(--erro); }
+.conferencia .conf-item.conf-aviso b, .rl-bloco .conf-aviso b { color: transparent; border-radius: 0; background: var(--gota) center / 24px 18px no-repeat; }
+
+/* comandos (⌘K) */
+.comandos input { min-height: 52px; font-size: 16px; padding: 10px 16px; }
+.lista-comandos .cmd { font-size: 15px; min-height: 42px; align-items: center; font-weight: 500; }
+.lista-comandos .cmd.sel { background: #fff; color: var(--m-tinta); }
+.lista-comandos .cmd kbd { font: 600 13px 'Muro Figtree', sans-serif; opacity: 1; color: inherit; border: 2px solid currentColor; border-radius: 7px; padding: 2px 6px; }
+.lista-comandos .cmd kbd:empty { display: none; }
+.lista-comandos .grp { font-size: 12px; color: var(--m-t2); }
+
+/* duelo, material, modelos de card */
+.duelo .lado { background: var(--m-sup); border-radius: 18px; color: var(--m-t2); font-size: 14px; } .duelo .lado .rot { color: #fff; font-weight: 700; }
+.duelo .lado .tela { border-radius: 0; border: 4px solid #fff; background: var(--m-fundo); }
+.mat-chip, .mat-etiqueta { font-size: 13px; min-height: 32px; }
+.mat-chip.on { background: #fff; color: var(--m-tinta); border-color: #fff; }
+.mat-conta, .mat-dica { font-size: 13px; color: var(--m-t2); }
+.mat-item, .lc-item { border: 2px solid var(--m-linha2); border-radius: 16px; padding: 8px; }
+.mat-item:hover, .lc-item:hover, .lc-item.atual { border-color: #fff; }
+.mat-item:focus-visible { outline-color: #fff; }
+.mat-item img, .mat-item .mat-vazio, .lc-th { border-radius: 8px; background: var(--m-sup2); }
+.mat-item .mat-nome, .lc-sub { font-size: 12px; opacity: 1; color: var(--m-t2); } .lc-nome { font-size: 14px; color: var(--m-t1); }
+.lc-item:focus-within .lc-acoes { display: flex; } .lc-acoes button { background: var(--m-fundo); font-size: 13px; min-height: 28px; }
+.mat-selo, .mat-selo.melhor, .mat-selo.nova, .mat-selo.bandeja, .mat-selo.grupo { font-size: 12px; background: #fff; color: var(--m-tinta); border-radius: 7px; }
+.mat-selo.usada { background: var(--m-tinta); color: #fff; border: 2px solid #fff; }
+.mat-bandeja { background: var(--m-fundo); border: 2px dashed var(--m-linha); border-radius: 18px; } .mat-bandeja .rot { font-size: 12px; color: var(--m-t2); }
+.mat-mini { min-height: 0; }
+
+/* opções: a mesma frase em cada modelo, tela cheia */
+.folha-opcoes { padding: 0; }
+.folha-opcoes .caixa.larga { max-width: none; width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; padding: 26px 32px; }
+.folha-opcoes h3 { font-size: 30px; }
+.folha-opcoes .grade-opcoes { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 22px; }
+.opcao { background: transparent; border-radius: 0; box-shadow: none; overflow: visible; }
+.opcao:hover { transform: none; box-shadow: none; }
+.opcao img, .opcao .vazia { border: 4px solid #ffffff33; background: var(--m-sup); border-radius: 0; }
+.opcao:hover img, .opcao:focus-visible img { border-color: #fff; }
+.opcao .vazia { color: var(--m-t2); font-size: 14px; }
+.opcao .corpo { padding: 10px 0 0; } .opcao .nome { font-size: 15px; } .opcao .miudo { font-size: 12px; color: var(--m-t2); }
+.opcao .chip { font-size: 12px; white-space: normal; }
+
+/* ajustes: a gaveta da direita */
+.folha-ajustes { padding: 0; place-items: stretch end; }
+.folha-ajustes .caixa { width: 580px; max-width: 100%; max-height: none; height: 100vh; border: 0; border-left: 6px solid #fff; border-radius: 0; padding: 0 30px 30px; }
+.gaveta-topo { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; background: var(--m-fundo); padding: 22px 0 14px; }
+.gaveta-topo h3 { font-size: 30px; margin: 0; } .gaveta-topo button { min-height: 44px; }
+.folha-ajustes #ajAviso { position: sticky; top: 80px; z-index: 3; } .folha-ajustes #ajAviso .aviso { margin: 0 0 14px; max-width: none; }
+.aj-tit { font: 800 16px/1.2 'Muro Unbounded', sans-serif; letter-spacing: -.04em; margin: 20px 0 6px; padding-top: 18px; border-top: 2px solid var(--m-linha2); }
+.gaveta-topo + #ajAviso + .aj-tit { margin-top: 0; padding-top: 0; border: 0; }
+.folha-ajustes .linha.solta { align-items: center; flex-wrap: nowrap; } .folha-ajustes .linha.solta > input[type=text] { flex: 1; }
+.folha-ajustes .linha.solta button { white-space: nowrap; }
+.folha-ajustes button.acao { min-height: 44px; font-size: 15px; border-radius: 14px; padding: 0 18px; }
+.lista-fontes { border: 2px solid var(--m-linha2); border-radius: 14px; padding: 8px 14px; } .fonte-linha { font-size: 15px; }
+
+/* cadastro: a lata do cliente de um lado, o formulário do outro */
+#folhaCliente { padding: 0; }
+.folha .caixa.cadastro { max-width: none; width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; padding: 24px 32px 0; display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 36px; overflow: hidden; }
+.cad-lata { border: 6px solid #fff; border-radius: 28px; background: var(--m-sup); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px; margin-bottom: 24px; min-height: 0; text-align: center; }
+.cad-lata .lata { width: 150px; max-height: 46vh; overflow: visible; display: block; }
+.cad-lata strong { font: 800 20px/1.15 'Muro Unbounded', sans-serif; letter-spacing: -.045em; overflow-wrap: anywhere; } .cad-lata p { color: var(--m-t2); max-width: 24ch; }
+.cad-form { overflow-y: auto; overflow-x: hidden; min-height: 0; padding: 0 12px 0 4px; }
+.cad-form > h3 { font-size: 28px; }
+.secao-cadastro { border-top: 2px solid var(--m-linha2); margin-top: 20px; padding-top: 18px; }
+.secao-cadastro > .rotulo-secao { font-size: 17px !important; color: var(--m-t1) !important; margin-bottom: 10px; }
+.cad-form > .rodape { position: sticky; bottom: 0; z-index: 2; background: var(--m-fundo); padding: 14px 0 20px; margin-top: 18px; border-top: 2px solid var(--m-linha2); }
+.arquivo-cadastro { background: transparent; border: 2px solid var(--m-linha2); border-radius: 18px; padding: 12px; }
+.arquivo-cadastro .mini { background-color: var(--m-sup2); border: 2px dashed var(--m-linha); border-radius: 12px; font-size: 13px; color: var(--m-t2); }
+.arquivo-cadastro .mini:not(.vazia) { border-style: solid; border-color: var(--m-linha2); } .arquivo-cadastro .mini.redonda { border-radius: 50%; }
+.arquivo-cadastro .nome { font-size: 14px; } .arquivo-cadastro .onde { font-size: 12px; color: var(--m-t2); } .arquivo-cadastro .acoes button { font-size: 13px; min-height: 34px; }
+#fDrive .item-drive { font-size: 13px; }
+.cor-cadastro { grid-template-columns: 1fr 44px 116px; } .cor-cadastro label, .fonte-cadastro label { font-size: 14px; }
+.cor-cadastro input[type=color] { width: 44px; height: 38px; min-height: 0; border: 2px solid var(--m-linha); border-radius: 12px 12px 6px 6px; padding: 2px; }
+.tokens .linha-token label { font-size: 13px; } .tokens .linha-token .prova { font-size: 12px; color: var(--m-t2); }
+.tokens .swatch { border-radius: 6px; border: 2px solid var(--m-linha2); }
+@media (max-width: 1040px) { .folha .caixa.cadastro { grid-template-columns: 250px minmax(0, 1fr); gap: 26px; } .cad-lata .lata { width: 120px; } }
+
+/* ═══════════════════════════════════════════════════════════════════ editor de modelos (tela cheia) */
+.folha.editor-modelo { padding: 0; background: var(--m-fundo); }
+.folha .caixa.ed-caixa {
+  width: 100%; height: 100vh; max-height: none; border: 0; border-radius: 0; padding: 0 32px 20px; overflow: hidden;
+  display: grid; grid-template-columns: 84px minmax(0, 1fr) 300px; grid-template-rows: 68px minmax(0, 1fr); gap: 0 18px; align-items: stretch;
+}
+.ed-topo { grid-column: 1 / -1; }
+.ed-topo .trilha h3 { font: 700 15px 'Muro Figtree', sans-serif; letter-spacing: 0; margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ed-topo .trilha small { font-size: 14px; }
+.folha .ed-topo .rodape { margin: 0; flex-wrap: nowrap; } .ed-topo .rodape button { flex: none; }
+.ed-topo .rodape .acao { min-height: 50px; }
+.ed-adicionar { flex-direction: column; flex-wrap: nowrap; gap: 6px; margin: 0; overflow-y: auto; padding: 3px; }
+.ed-adicionar button { width: 78px; min-height: 54px; padding: 4px 2px; display: grid; justify-items: center; align-content: center; gap: 4px; font-size: 12px; flex: none; }
+.ed-adicionar .ico { width: 20px; height: 20px; }
+.ed-coluna { min-height: 0; border: 6px solid #fff; border-radius: 28px; background: var(--m-sup); overflow: hidden; gap: 0; }
+.ed-rolagem { flex: 1; min-height: 0; max-width: none; max-height: none; border-radius: 0; display: grid; place-content: safe center; padding: 24px;
+  background: linear-gradient(#ffffff0d 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, #ffffff0d 1px, transparent 1px) 0 0 / 24px 24px; }
+.ed-palco { border-radius: 0; background: var(--m-fundo); overflow: hidden; }
+.ed-barra { flex: none; justify-content: center; padding: 10px 14px 12px; border-top: 2px solid var(--m-linha2); }
+.ed-barra button, .ed-barra select { font-size: 13px; min-height: 34px; padding: 0 10px; border-radius: 10px; }
+.ed-barra select { padding-right: 4px; } .ed-barra #edCliente { width: 150px; }
+.ed-posicoes { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.ed-zoom-valor { font-size: 13px; color: var(--m-t2); } .ed-sep { background: var(--m-linha2); width: 2px; }
+.ed-caixa .ed-lado { width: auto; max-height: none; min-height: 0; padding: 0 10px 12px 3px; margin-right: -10px; }
+.ed-lado label { font-size: 13px; } .ed-lado > label { font: 800 14px/1.2 'Muro Unbounded', sans-serif; letter-spacing: -.04em; color: var(--m-t1); margin: 18px 0 8px; }
+.ed-lado > label .subtitulo { font: 400 13px 'Muro Figtree', sans-serif; letter-spacing: 0; }
+.ed-lado :is(.linha, .ed-blocos, .ed-camadas, .ed-alinhar-botoes) button { font-size: 13px !important; min-height: 32px; padding: 0 10px; border-radius: 10px; }
+.ed-ver-centro { font-size: 12px; min-height: 28px; padding: 0 9px; }
+.ed-camada-linha { border: 2px solid var(--m-linha2); border-radius: 12px; font-size: 14px; padding: 4px 6px 4px 10px; } .ed-camada-linha.sel { border-color: #fff; background: var(--m-sup2); }
+.ed-camada-linha .onde { font-size: 12px; color: var(--m-t2); } .ed-camada-linha .nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-camadas .ed-camada-linha button { border: 0; padding: 0 4px; min-height: 28px; min-width: 24px; color: var(--m-t2); } .ed-camadas .ed-camada-linha button:hover:not(:disabled) { color: #fff; background: var(--m-linha2); }
+.ed-camada-linha .ico { width: 15px; height: 15px; } .ed-camada-linha.agrupada { border-left: 5px solid #fff; }
+.ed-numeros label { font-size: 13px; } .ed-numeros input { min-height: 36px; }
+.ed-margem { font-size: 13px; color: var(--m-t2); } .ed-margem input { min-height: 32px; font-size: 13px; }
+.ed-travado { background: transparent; border: 2px solid var(--m-linha2); border-radius: 14px; font-size: 14px; }
+.ed-caixa #edAviso { position: sticky; bottom: 0; z-index: 2; }
+/* a seleção em branco com um fio escuro: aparece em qualquer cor de arte */
+.ed-bloco { outline: 1px dashed #fff; box-shadow: 0 0 0 1px rgb(18 18 20 / .5); }
+.ed-bloco:hover { outline: 2px solid #fff; }
+.ed-bloco.sel { outline: 2px solid #fff; background: rgb(255 255 255 / .06); box-shadow: 0 0 0 3px rgb(18 18 20 / .75); }
+.ed-rotulo { background: var(--m-tinta); font: 600 12px/1.3 'Muro Figtree', sans-serif; letter-spacing: 0; text-transform: none; border-radius: 6px; padding: 2px 6px; top: -21px; }
+.ed-rotulo .ico { display: inline-block; width: 12px; height: 12px; vertical-align: -2px; margin-right: 3px; }
+.ed-bloco.sel .ed-rotulo { background: #fff; color: var(--m-tinta); }
+.ed-alca { background: #fff; border: 2px solid var(--m-tinta); border-radius: 0; width: 14px; height: 14px; right: -7px; bottom: -7px; }
+.ed-guia-linha { background: #fff; box-shadow: 0 0 0 1px rgb(18 18 20 / .7); } .ed-centro { border-color: #fff; mix-blend-mode: difference; }
+.ed-guia { border-top: 2px dashed #fff; border-bottom: 2px dashed #fff; }
+.ed-tercos { mix-blend-mode: difference; background:
+  linear-gradient(to right, transparent calc(33.333% - .5px), #ffffffb0 calc(33.333% - .5px) calc(33.333% + .5px), transparent calc(33.333% + .5px) calc(66.666% - .5px), #ffffffb0 calc(66.666% - .5px) calc(66.666% + .5px), transparent calc(66.666% + .5px)),
+  linear-gradient(to bottom, transparent calc(33.333% - .5px), #ffffffb0 calc(33.333% - .5px) calc(33.333% + .5px), transparent calc(33.333% + .5px) calc(66.666% - .5px), #ffffffb0 calc(66.666% - .5px) calc(66.666% + .5px), transparent calc(66.666% + .5px)); }
+.ed-regua-x, .ed-regua-y { font: 600 11px 'Muro Figtree', sans-serif; background: var(--m-tinta); }
+@media (max-width: 1040px) { .folha .caixa.ed-caixa { grid-template-columns: 78px minmax(0, 1fr) 270px; gap: 0 14px; } .ed-adicionar button { width: 72px; } .ed-topo .trilha > span, .ed-topo .trilha > small { display: none; } .ed-topo .trilha h3::before { display: none; } }
+
+/* ═══════════════════════════════════════════════════════════════════ revisão do lote e tela cheia */
+.revisao-lote { background: var(--m-fundo); padding: 0 32px 20px; }
+.rl-topo.muro-topo { gap: 10px; }
+.rl-topo button:not(.acao) { font-size: 14px; min-height: 44px; padding: 0 14px; background: transparent; border: 2px solid var(--m-linha); color: #fff; }
+.rl-topo button.acao { background: var(--m-rosa); color: var(--m-tinta); border: 0; font: 800 16px/1.1 'Muro Unbounded', sans-serif; padding: 0 22px; }
+.rl-topo .chip { background: transparent; border: 2px solid var(--m-linha2); color: var(--m-t2); }
+.rl-quem { margin-left: 8px; } .rl-quem b { font-size: 15px; } .rl-quem small { font-size: 13px; color: var(--m-t2); }
+.rl-corpo { grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; }
+.rl-palco { background: var(--m-sup); border: 6px solid #fff; border-radius: 28px; overflow: hidden; }
+.rl-card { border-radius: 0; background: var(--m-fundo); box-shadow: none; } .rl-card.ativo { box-shadow: none; outline: 4px solid #fff; outline-offset: 0; }
+.rl-card figcaption { font-size: 12px; background: var(--m-tinta); border-radius: 7px; }
+.rl-selo { font-size: 12px; background: #fff; color: var(--m-tinta); border-radius: 7px; }
+.rl-sumiu { background: var(--m-sup2); color: var(--erro); font-size: 14px; }
+.rl-precisa { background: var(--m-fundo); border: 2px solid var(--m-linha2); border-radius: 22px; box-shadow: none; font-size: 15px; } .rl-precisa small { font-size: 13px; color: var(--m-t2); }
+.rl-lateral { background: transparent; border: 0; padding: 0 6px 0 3px; gap: 16px; }
+.rl-bloco { gap: 6px; } .rl-bloco .conf-item { font-size: 14px; gap: 10px; align-items: center; } .rl-bloco small, .rl-selo-linha { font-size: 13px; color: var(--m-t2); } .rl-porque { font-size: 14px; }
+.rl-acoes { grid-template-columns: 1fr; gap: 8px; } .rl-acoes button { min-height: 44px; font-size: 14px; padding: 6px 12px; }
+.rl-acoes button.principal { background: #fff; color: var(--m-tinta); }
+.rl-acoes kbd { font: 600 12px/1 'Muro Figtree', sans-serif; padding: 4px 6px; border: 2px solid currentColor; border-radius: 7px; opacity: .8; }
+.rl-envio { background: var(--m-fundo); border: 2px solid var(--m-linha2); border-radius: 14px; box-shadow: none; font-size: 14px; } .rl-envio button { font-size: 13px; min-height: 34px; }
+.rl-confirmar ul { font-size: 14px; } #rlCopy button { font-size: 13px; }
+@media (max-width: 1040px) { .rl-corpo { grid-template-columns: minmax(0, 1fr) 270px; gap: 18px; } }
+.envio-copy, .envio-linha small { font-size: 13px; color: var(--m-t2); } .envio-linha { background: transparent; border: 2px solid var(--m-linha2); border-radius: 14px; padding: 10px 14px; } .envio-linha b { font-size: 14px; }
+.envio-linha.destaque { outline: 0; border-color: var(--erro); } .envio-pergunta { font-size: 15px; }
+.revisao { background: var(--m-fundo); color: var(--m-t2); font-size: 14px; }
+.revisao .tela { border-radius: 0; background: var(--m-sup); box-shadow: none; outline: 6px solid #fff; }
+.revisao button { background: transparent; border: 2px solid var(--m-linha); color: #fff; min-height: 44px; }
+.revisao .referencia img { border-radius: 0; box-shadow: none; } .revisao .referencia select { font-size: 13px; background: var(--m-sup); color: #fff; border-color: var(--m-linha); }
+
+/* ═══════════════════════════════════════════════════════════════════ em qual espaço? */
+.entrada-espaco { background: var(--m-fundo); }
+.entrada-espaco .topografia { display: none; }
+.entrada-espaco .ee-miolo { max-width: 900px; text-align: center; }
+.ee-biel .biel { display: block; width: 92px !important; margin: 0 auto 18px; }
+.entrada-espaco h1 { font-size: 46px; font-weight: 800; letter-spacing: -.045em; } .entrada-espaco .sub { font-size: 15px; color: var(--m-t2); margin-top: 8px; }
+.entrada-espaco .ee-grade { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
+.ee-cartao { width: 236px; background: transparent; border: 3px solid var(--m-linha2); border-radius: 22px; text-align: center; min-height: 0; }
+.ee-cartao:hover:not(:disabled) { border-color: var(--m-linha); } .ee-cartao:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.ee-cartao.atual, .ee-cartao.atual:hover { border-color: #fff; box-shadow: none; }
+.ee-capa { background: transparent; border: 0; aspect-ratio: auto; height: 148px; border-radius: 19px 19px 0 0; }
+.ee-capa.sem-imagem { background: transparent; display: flex; align-items: flex-end; justify-content: center; padding: 0 20px; }
+.ee-capa.sem-imagem > .ee-prat { display: flex; align-items: flex-end; justify-content: center; gap: 8px; width: 100%; min-height: 96px; border-bottom: 5px solid #fff; }
+.ee-prat .lata { width: 38px; overflow: visible; display: block; }
+.ee-capa.novo { border: 0; background: transparent; } .ee-capa.novo > .lata-tracejada { width: 58px; height: 106px; border: 3px dashed #fff; border-radius: 18px 18px 11px 11px; display: grid; place-items: center; font: 800 24px 'Muro Unbounded', sans-serif; color: #fff; }
+.ee-base { justify-content: center; padding: 14px 14px 18px; } .ee-cartao .ee-cor { display: none; }
+.ee-txt { align-items: center; } .ee-cartao b { font-size: 17px; max-width: 200px; } .ee-cartao small { font-size: 13px; color: var(--m-t2); }
+.ee-cartao .ee-selo { background: #fff; color: var(--m-tinta); font-size: 12px; letter-spacing: 0; text-transform: none; border-radius: 8px; }
+.ee-form { width: 340px; text-align: left; padding: 18px; gap: 10px; } .ee-form .ee-capa { height: 120px; } .ee-form .ee-rot, .ee-google .sutil { font-size: 13px; color: var(--m-t2); }
+.ee-form input[type=text], .ee-form select { color: var(--m-t1); } .ee-form button { font-size: 14px; min-height: 38px; } .ee-form .linha { flex-wrap: wrap; } .ee-form .linha > * { flex: 0 1 auto; }
+.ee-form input[type=color] { width: 48px; height: 38px; border: 2px solid var(--m-linha); border-radius: 10px; }
+.ee-google { border: 2px solid var(--m-linha2); border-radius: 14px; } .ee-form .ee-erro { color: var(--erro); font-size: 13px; }
+.entrada-espaco .ee-rodape { justify-content: center; flex-wrap: wrap; margin-top: 28px; font-size: 14px; color: var(--m-t2); }
+.entrada-espaco .ee-rodape button:not(.acao) { background: transparent; border: 2px solid var(--m-linha); font-size: 14px; min-height: 44px; padding: 0 16px; }
+.entrada-espaco .ee-rodape button.acao { background: var(--m-rosa); color: var(--m-tinta); border: 0; font-size: 17px; min-height: 54px; padding: 0 24px; }
+.entrada-espaco #eeDica { flex-basis: 100%; }
+
+/* ═══════════════════════════════════════════════════════════════════ etapa 2, rodada 2 (depois de olhar os prints) */
+.linha-cor > .amostra, .linha-cor > input.amostra-fixa { flex: none; width: 40px; } .linha-cor > .amostra-modelo { width: auto; }
+.palco-info { flex-wrap: nowrap; align-items: center; } .palco-info > * { flex: none; }
+.palco-info #estadoVivo { flex: 0 1 auto; min-width: 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: auto; }
+.moldura .barra-texto button { min-width: 24px; padding: 0 4px; } .moldura .barra-texto i { margin: 0 1px; }
+.est-cima fieldset > details { margin-top: 4px !important; }
+.controles[data-passo="enviar"] .est-pe .subtitulo { display: none; }
+.barra-quadros label { font-size: 13px !important; gap: 9px !important; }
+#loteAcervo select { width: auto; flex: 1 1 100px; min-height: 32px; padding: 2px 10px; font-size: 13px; }
+/* o pé dos diálogos fica à vista mesmo quando o conteúdo rola */
+.folha .caixa:not(.ed-caixa, .cadastro) > :is(.rodape, .acoes) { position: sticky; bottom: -24px; z-index: 3; background: var(--m-fundo); margin: 20px -4px -24px; padding: 14px 4px 24px; }
+.folha-opcoes .caixa.larga > .rodape { bottom: -26px; margin-bottom: -26px; border-top: 2px solid var(--m-linha2); }
+.entrada-espaco .ee-grade { align-items: flex-start; }
+.ee-cartao .ee-cor { display: block; width: 14px; height: 14px; border: 2px solid #fff; border-radius: 5px 5px 3px 3px; font-size: 0; } .ee-cartao.novo .ee-cor { display: none; } .ee-base { gap: 10px; }
+.ed-lado label:has(> input[type=range]) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; } .ed-lado label > input[type=range] { flex: 1 1 110px; width: auto; min-width: 0; margin: 0; }
+.ed-camada-linha .nome { flex: 1 0 auto; max-width: 60%; } .ed-camada-linha .onde { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-margem input { width: 58px; }
+.arquivo-cadastro .mini { text-align: center; line-height: 1.2; }
+/* revisão do lote: travado, o botão explica o porquê numa frase comprida — sem rosa e sem empurrar o nome da peça */
+.rl-topo .rl-quem { flex: 1 1 170px; min-width: 150px; }
+.rl-topo #rlEnvio { flex: 0 1 auto; }
+.rl-topo #rlEnvio:disabled { background: transparent; border: 2px solid var(--m-linha2); color: var(--m-t2); opacity: 1; font: 600 13px/1.25 'Muro Figtree', sans-serif; letter-spacing: 0; max-width: 250px; min-height: 44px; padding: 4px 14px; border-radius: 14px; text-align: left; }
+@media (max-width: 1040px) { .rl-topo .chip { font-size: 12px; padding: 4px 9px; } .rl-topo #rlEnvio:disabled { max-width: 210px; } }
+/* desligado não chama atenção: nem branco cheio, nem rosa */
+button:is(.principal, .ok, .ativo, .on):disabled { background: transparent; color: var(--m-t2); border-color: var(--m-linha2); opacity: 1; }
+.folha :is(.rodape, .acoes) > button.principal:disabled, button.acao:disabled { background: var(--m-sup2); color: var(--m-t2); opacity: 1; }
+::selection { background: #fff; color: var(--m-tinta); }
+/* a barra do grupo mede pelo conteúdo, não pela caixa do grupo: com max-width em % ela quebrava em várias
+   linhas, cobria o grupo e o arraste caía nela (test:grupo) */
+.moldura .grupo-sel .barra-grupo { max-width: none; flex-wrap: nowrap; }
+.grupo-sel .barra-grupo button { padding: 0 5px; font-size: 12px; } .grupo-sel .barra-grupo b { font: 700 12px/1 'Muro Figtree', sans-serif; }
+.grupo-sel .barra-grupo svg { width: 16px; height: 16px; display: block; }
+/* ═══════════════════════════════════════════════════════════════════ etapa 2, rodada 3 */
+.est-rola { padding: 5px 6px 16px; } .linha-cor .escolhida { outline-offset: 1px; }
+.est-cima .quem { grid-template-columns: .8fr 1.2fr; }
+.ee-cartao .ee-cor { display: none; } /* ao lado do nome parecia uma caixa de marcar; a cor já está nas latas */
+#painel #filtroModelos button { font-size: 13px !important; } #painel #contaModelos { font-size: 13px; } #painel .modelo .dono { font-size: 12px; }

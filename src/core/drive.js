@@ -273,7 +273,7 @@ function nomeDaPastaDoPost(dataIso, titulo) {
  */
 function pastaDosPosts(filhas, nomeDoEspaco = '') {
   const posts = filhas.filter((f) => f.mimeType === 'application/vnd.google-apps.folder' && /posts/i.test(f.name)).sort((a, b) => a.name.length - b.name.length)[0];
-  if (!posts) throw new Error(`o Drive não tem a pasta "Posts" dentro da pasta do espaço${nomeDoEspaco ? ` "${nomeDoEspaco}"` : ''} — quem cria é o app de Design (é nela que o calendário procura a arte). Crie a "Posts" e envie de novo. Nada foi enviado.`);
+  if (!posts) throw new Error(`o Drive não tem a pasta "Posts" dentro da pasta do espaço${nomeDoEspaco ? ` "${nomeDoEspaco}"` : ''} (é nela que o Cadu procura a arte). Crie a "Posts" e envie de novo. Nada foi enviado.`);
   return posts;
 }
 

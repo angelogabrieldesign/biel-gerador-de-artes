@@ -63,7 +63,7 @@ function depsPadrao() {
     caminhoDaFoto: (id) => base.consultarUm('SELECT arquivo_path FROM foto WHERE id = ?', id)?.arquivo_path || null,
     deQuemORascunho: rascunhos.deQuem,
     salvarRascunho: rascunhos.salvarDoLote,
-    pastaDaPrevia: (loteId, tarefa) => require('./pastas.js').saida('lote', String(loteId), String(tarefa)),
+    pastaDaPrevia: (loteId, tarefa) => require('./pastas.js').saida('lote', String(loteId), require('./pastas.js').nomeDaTarefa(tarefa)),
     plataforma: process.platform,
     agora: () => performance.now(),
     esperar: (ms) => new Promise((r) => setTimeout(r, ms)),
@@ -178,6 +178,8 @@ async function preparar({ tarefa, lote, modeloForcado = null, fotosForcadas = nu
     const dem = await medir('puxar', () => puxar(tarefa, d));
     saida.tarefa = dem.id || saida.tarefa;
     saida.nome = dem.nome || null;
+    // a demanda do Cadu não traz o dia no nome: o envio precisa dele para achar a pasta
+    if (/^ad:/.test(saida.tarefa)) saida.dataPostagem = dem.dataPostagem || null;
     const cliente = d.clienteDaDemanda(dem);
     const naoMonta = motivoParaNaoMontar(dem, cliente, d);
     if (naoMonta) return fim('precisa', naoMonta);
@@ -431,6 +433,8 @@ async function prepararLote({ tarefas = [], agora = new Date(), lote: existente 
   mudou();
   try {
     for (const tarefa of fila) {
+      // Recebe os sinais do processo pai antes de começar a próxima demanda.
+      await new Promise((resolve) => setImmediate(resolve));
       // cede a vez: a demanda em curso já terminou; a próxima só começa quando ele parar de gerar
       while (!cancelado() && deveEsperar()) {
         if (lote.aguardando !== AGUARDANDO) { lote.aguardando = AGUARDANDO; mudou(); }
@@ -449,7 +453,17 @@ async function prepararLote({ tarefas = [], agora = new Date(), lote: existente 
       }
       lote.demandas[i] = { ...lote.demandas[i], situacao: 'preparando' };
       mudou();
-      const r = await preparar({ tarefa, lote: contexto, ...(forcar[tarefa] || {}) }, deps);
+      // a demanda do Cadu usa a conta Google do espaço dela, também nas fotos: este processo não tem o espaço da tela
+      const drive = require('./drive.js');
+      const doCadu = require('./demandas-do-design.js').lerId(tarefa);
+      const contaDeAntes = drive.contaAgora();
+      if (doCadu) drive.usarContaPadrao(doCadu.espaco);
+      let r;
+      try {
+        r = await preparar({ tarefa, lote: contexto, ...(forcar[tarefa] || {}) }, deps);
+      } finally {
+        if (doCadu) drive.usarContaPadrao(contaDeAntes);
+      }
       const { estado: _estado, ...registro } = r;
       lote.demandas[i] = comRevisao(registro);
       mudou();

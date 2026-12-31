@@ -56,7 +56,8 @@ async function abrirEditorModelo(m, { posicao, novoTexto = false, aoFechar = nul
   const W = d.largura;
   const H = d.altura;
   // Zoom (pacote "área de trabalho", 26/09/2026): `k` muda; o "ajustar" é o que cabe na janela.
-  const kAjustado = Math.min((window.innerHeight - 190) / H, (window.innerWidth - 460) / W, 0.6);
+  // Um palpite para montar; depois de montada, a conta é pela sobra de verdade do palco.
+  let kAjustado = Math.min((window.innerHeight - 226) / H, (window.innerWidth - 540) / W, 0.6);
   let k = kAjustado;
   let layout = JSON.parse(JSON.stringify(d.layout || {}));
   // Epic 004 (25/09/2026): os elementos que o editor ADICIONA (retângulo com cor ou degradê). A
@@ -116,7 +117,40 @@ async function abrirEditorModelo(m, { posicao, novoTexto = false, aoFechar = nul
   folha.className = 'folha editor-modelo';
   folha.innerHTML = `
     <div class="caixa larga ed-caixa">
+      <header class="muro-topo ed-topo">
+        <span class="moldura-biel" data-biel></span>
+        <div class="trilha"><span>Modelos</span><h3>${escaparTexto(d.nome)}</h3><small class="subtitulo">${escaparTexto(d.codigo)} · ${W}×${H}</small></div>
+        <div class="rodape">
+          <button id="edDesfazer" title="Desfazer (Cmd+Z)" class="so-icone" aria-label="Desfazer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 4 11l5 5M4 11h10a6 6 0 0 1 0 12h-1"/></svg></button>
+          <button id="edRefazer" title="Refazer (Shift+Cmd+Z)" class="so-icone" aria-label="Refazer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6 5 5-5 5M20 11H10a6 6 0 0 0 0 12h1"/></svg></button>
+          <button id="edOriginal" class="${d.temOriginal ? '' : 'escondido'}" title="Desfaz TODAS as edições deste modelo, desde a primeira">Voltar ao original</button>
+          <button id="edFechar">Fechar</button>
+          <button class="acao" id="edSalvar">Salvar modelo</button>
+        </div>
+      </header>
+      <div class="ed-adicionar" role="toolbar" aria-label="Adicionar ao modelo">
+        <button id="edMaisTitulo" title="Um campo novo de título: a copy preenche no estúdio"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M12 6v13"/></svg><span>Título</span></button>
+        <button id="edMaisApoio" title="Um campo novo de texto de apoio: a copy preenche no estúdio"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>Apoio</span></button>
+        <button id="edMaisFoto" title="A foto do cliente num recorte (a que o estúdio escolhe para a peça)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m4 18 5-6 4 4 3-3 4 4"/><circle cx="15.5" cy="8.5" r="1.4"/></svg><span>Foto</span></button>
+        <button id="edMaisLogo" title="A logo do cliente, onde você quiser"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/></svg><span>Logo</span></button>
+        <button id="edMaisRet" title="Um retângulo novo, na cor da marca — vira degradê no painel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1.5"/></svg><span>Retâng.</span></button>
+        <button id="edMaisCirculo" title="Um círculo na cor da marca"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg><span>Círculo</span></button>
+        <button id="edMaisLinha" title="Uma linha, com seta se quiser"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4"/></svg><span>Linha</span></button>
+        <button id="edMaisImagem" title="Selo, ícone, textura ou foto (PNG/JPG) — recorta em círculo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="9" cy="9" r="2"/></svg><span>Imagem</span></button>
+        <button id="edMaisCard" title="O card do cliente (foto, nome e @), onde você quiser"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="12" height="15" rx="2"/><path d="M5 7v12a2 2 0 0 0 2 2h9"/></svg><span>Card</span></button>
+      </div>
       <div class="ed-coluna">
+      <div class="ed-rolagem">
+
+      <div class="ed-palco" style="width:${Math.round(W * k)}px;height:${Math.round(H * k)}px">
+        <iframe class="ed-arte" style="width:${W}px;height:${H}px;transform:scale(${k})"></iframe>
+        ${H > W ? `<div class="ed-guia" style="top:${((H - W) / 2) * k}px;height:${W * k}px" title="o que aparece no grid do perfil"></div>` : ''}
+        <div class="ed-grade"></div>
+        <div class="ed-tercos escondido"></div>
+        <div class="ed-reguas"></div>
+        <div class="ed-camada"></div>
+      </div>
+      </div>
       <div class="ed-barra">
         <button id="edZoomMenos" title="Diminuir (Cmd −)">−</button>
         <span id="edZoomValor" class="ed-zoom-valor"></span>
@@ -131,34 +165,12 @@ async function abrirEditorModelo(m, { posicao, novoTexto = false, aoFechar = nul
         <select id="edCliente" title="Ver o modelo com a identidade de outro cliente"></select>
         ${(d.posicoes || []).length > 1 ? `<span class="ed-sep"></span><span class="ed-posicoes" title="Carrossel: o 1º quadro usa a capa, o último usa o final, os do meio usam o miolo">${d.posicoes.map((p) => `<button data-posicao="${p}" class="${p === d.posicao ? 'principal' : ''}">${/^card-\d+$/.test(p) ? `Card ${p.slice(5)}` : p === 'miolo' && d.posicoes.some((x) => /^card-/.test(x)) ? 'Card 2' : { capa: 'Capa', miolo: 'Miolo', final: 'Final', 'so-texto': 'Só texto' }[p]}</button>`).join('')}</span>` : ''}
       </div>
-      <div class="ed-rolagem">
-      <div class="ed-palco" style="width:${Math.round(W * k)}px;height:${Math.round(H * k)}px">
-        <iframe class="ed-arte" style="width:${W}px;height:${H}px;transform:scale(${k})"></iframe>
-        ${H > W ? `<div class="ed-guia" style="top:${((H - W) / 2) * k}px;height:${W * k}px" title="o que aparece no grid do perfil"></div>` : ''}
-        <div class="ed-grade"></div>
-        <div class="ed-tercos escondido"></div>
-        <div class="ed-reguas"></div>
-        <div class="ed-camada"></div>
-      </div>
-      </div>
       </div>
       <div class="ed-lado">
-        <h3>${escaparTexto(d.nome)}</h3>
-        <div class="subtitulo">${d.codigo} · ${W}×${H} · clique num bloco, arraste, puxe o canto · setas movem 1 px (Shift: 10 px)</div>
+        <div class="subtitulo ed-dica">Clique num bloco, arraste, puxe o canto · setas movem 1 px (Shift: 10 px)</div>
         ${d.usos.pecas ? `<div class="aviso atencao" style="margin-top:10px">Usado em ${d.usos.pecas} peça(s) de ${d.usos.clientes} cliente(s). Salvar muda as PRÓXIMAS peças com este modelo.</div>` : ''}
         <label class="ed-titulo-blocos">Blocos <button id="edVerCentro" class="ed-ver-centro" title="Linhas fixas no centro da arte">+ centro</button></label>
         <div class="ed-blocos"></div>
-        <div class="ed-adicionar">
-          <button id="edMaisRet" title="Um retângulo novo, na cor da marca — vira degradê no painel">+ Retângulo</button>
-          <button id="edMaisTitulo" title="Um campo novo de título: a copy preenche no estúdio">+ Título</button>
-          <button id="edMaisApoio" title="Um campo novo de texto de apoio: a copy preenche no estúdio">+ Texto de apoio</button>
-          <button id="edMaisLogo" title="A logo do cliente, onde você quiser">+ Logo</button>
-          <button id="edMaisCard" title="O card do cliente (foto, nome e @), onde você quiser">+ Card</button>
-          <button id="edMaisCirculo" title="Um círculo na cor da marca">+ Círculo</button>
-          <button id="edMaisLinha" title="Uma linha, com seta se quiser">+ Linha</button>
-          <button id="edMaisImagem" title="Selo, ícone, textura ou foto (PNG/JPG) — recorta em círculo">+ Imagem</button>
-          <button id="edMaisFoto" title="A foto do cliente num recorte (a que o estúdio escolhe para a peça)">+ Foto do cliente</button>
-        </div>
         <label>Camadas <span class="subtitulo">— o de cima fica na frente</span></label>
         <div class="ed-camadas"></div>
         <div class="ed-alinhar escondido">
@@ -175,19 +187,24 @@ async function abrirEditorModelo(m, { posicao, novoTexto = false, aoFechar = nul
         </div>
         <div class="ed-campos"></div>
         <div id="edAviso"></div>
-        <div class="rodape">
-          <button id="edDesfazer" title="Desfazer (Cmd+Z)">Desfazer</button>
-          <button id="edRefazer" title="Refazer (Shift+Cmd+Z)">Refazer</button>
-          <button id="edOriginal" class="${d.temOriginal ? '' : 'escondido'}" title="Desfaz TODAS as edições deste modelo, desde a primeira">Voltar ao original</button>
-          <button id="edFechar">Fechar</button>
-          <button class="principal" id="edSalvar">Salvar</button>
-        </div>
       </div>
     </div>`;
   document.body.appendChild(folha);
+  porBiel(folha);
 
   const $e = (sel) => folha.querySelector(sel);
   const arte = $e('.ed-arte');
+  // A arte inteira com 24 px de respiro (o padding do .ed-rolagem): a barra de baixo quebra em duas linhas
+  // quando o modelo tem posições ou a janela é estreita, e uma conta fixa cortava o pé da arte.
+  {
+    const sobra = $e('.ed-rolagem');
+    kAjustado = Math.max(0.1, Math.min((sobra.clientHeight - 48) / H, (sobra.clientWidth - 48) / W, 0.6));
+    k = kAjustado;
+    $e('.ed-palco').style.cssText = `width:${Math.round(W * k)}px;height:${Math.round(H * k)}px`;
+    arte.style.transform = `scale(${k})`;
+    const guia = $e('.ed-guia');
+    if (guia) guia.style.cssText = `top:${((H - W) / 2) * k}px;height:${W * k}px`;
+  }
   const camada = $e('.ed-camada');
   const aviso = (texto, tipo = 'bom') => { $e('#edAviso').innerHTML = texto ? `<div class="aviso ${tipo}" style="margin-top:10px">${texto}</div>` : ''; };
 
@@ -430,7 +447,7 @@ async function abrirEditorModelo(m, { posicao, novoTexto = false, aoFechar = nul
       c.dataset.el = el;
       Object.assign(c.style, { left: `${md.x * k}px`, top: `${md.y * k}px`, width: `${md.largura * k}px`, height: `${md.altura * k}px` });
       const alca = sel && selecao.length === 1 && !travado(el) ? '<span class="ed-alca" title="puxe para redimensionar"></span>' : '';
-      c.innerHTML = `<span class="ed-rotulo">${travado(el) ? '🔒 ' : ''}${rotulo(el)}</span>${alca}`;
+      c.innerHTML = `<span class="ed-rotulo">${travado(el) ? ICONE_TRAVA.fechada : ''}${escaparTexto(rotulo(el))}</span>${alca}`;
       c.onpointerdown = (e) => {
         if (e.shiftKey) { e.preventDefault(); e.stopPropagation(); selecionar(el, true); desenhar(); return; }
         if (travado(el)) { e.preventDefault(); e.stopPropagation(); selecionar(el); desenhar(); return; }
@@ -816,7 +833,7 @@ async function abrirEditorModelo(m, { posicao, novoTexto = false, aoFechar = nul
         <button data-acao="subir" title="Mais para a frente">↑</button>
         <button data-acao="descer" title="Mais para trás">↓</button>
         <button data-acao="olho" title="${a.visivel === false ? 'Mostrar' : 'Esconder'}">${a.visivel === false ? '◌' : '●'}</button>
-        <button data-acao="trava" title="${a.travado ? 'Destravar' : 'Travar: não se arrasta sem querer'}">${a.travado ? '🔒' : '🔓'}</button>
+        <button data-acao="trava" title="${a.travado ? 'Destravar' : 'Travar: não se arrasta sem querer'}">${a.travado ? ICONE_TRAVA.fechada : ICONE_TRAVA.aberta}</button>
         <button data-acao="apagar" class="apagar" title="Apagar">✕</button>`;
       linha.querySelector('.nome').textContent = rotulo(a.id);
       linha.querySelector('.onde').textContent = a.camada === 'frente' ? 'frente' : 'atrás do texto';
@@ -927,7 +944,7 @@ async function abrirEditorModelo(m, { posicao, novoTexto = false, aoFechar = nul
       for (const c of alvo.querySelectorAll('input, select, textarea, button')) c.disabled = true;
       const aviso = document.createElement('div');
       aviso.className = 'ed-travado';
-      aviso.innerHTML = '🔒 <b>Travado</b> — não se move nem muda. <button id="edDestravar">Destravar</button>';
+      aviso.innerHTML = '<b>Travado</b> — não se move nem muda. <button id="edDestravar">Destravar</button>';
       alvo.prepend(aviso);
       aviso.querySelector('#edDestravar').onclick = () => { mexerNaCamada(r.id, 'trava'); desenharLado(); };
     }

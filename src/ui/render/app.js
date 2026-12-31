@@ -127,6 +127,9 @@ function zerarPeca() {
     avisosAceitos: null, ordem: [...ORDEM_PADRAO], posicaoBloco: 'base',
     enquadramento: estado.slug ? lerEnquadramentoGuardado(estado.slug) : null,
   });
+  pedidoDasCapas += 1;
+  $('listaCapas').innerHTML = ''; // a lista é do espaço de antes
+  $('filtroDemandasEstudio').classList.add('escondido');
   $('tarefa').value = '';
   $('data').value = '';
   $('infoDemanda').textContent = '';
@@ -371,16 +374,29 @@ async function iniciarEstudio({ slug, modelo, tarefa, preenchido } = {}) {
   }
 }
 
-/** Fora do espaço principal (10.4): sem a caixa do ClickUp; o envio diz para onde a arte vai. */
+/** O que há ligado para o cliente aberto (nada é obrigatório): some do estúdio o que não teria efeito. */
+let ligadas = { fonte: null, clickup: false };
+async function atualizarFerramentas() {
+  ligadas = await window.gerador.fonteDasDemandas(espacoDoClienteAberto()).catch(() => ({ fonte: null, clickup: false }));
+  $('semFerramenta').classList.toggle('escondido', !!ligadas.fonte);
+  $('linhaMinhas').classList.toggle('escondido', !ligadas.fonte);
+  $('linhaTarefa').classList.toggle('escondido', ligadas.fonte !== 'clickup');
+  $('btTodas').classList.toggle('escondido', ligadas.fonte !== 'clickup');
+  desenharEnvioDoEspaco();
+}
+/** O envio avisa o ClickUp? Só no espaço principal, com a chave, e nunca numa demanda do Cadu. */
+const podeAvisarClickUp = () => ligadas.clickup && espacoDoClienteAberto() === 'principal' && !/^ad:/.test(estado.demanda?.id || '');
+
+/** Sem o ClickUp ligado, a caixa dele não aparece; fora do espaço principal (10.4), o envio diz para onde a arte vai. */
 function desenharEnvioDoEspaco() {
   const slug = espacoDoClienteAberto();
   const e = espacosConhecidos().find((x) => x.slug === slug);
   const fora = slug !== 'principal';
-  $('linhaAvisarClickUp').classList.toggle('escondido', fora);
+  $('linhaAvisarClickUp').classList.toggle('escondido', !podeAvisarClickUp());
   $('envioDoEspaco').classList.toggle('escondido', !fora);
   if (fora) $('envioDoEspaco').textContent = e?.drive?.pasta
-    ? `Espaço ${e.nome}: ao enviar, a arte vai para a pasta Posts do Drive do espaço, em "<data> <título>". Sem ClickUp.`
-    : `Espaço ${e?.nome || slug}: ainda sem pasta do Drive — configure em "Editar espaços" no painel antes de enviar. Sem ClickUp.`;
+    ? `Espaço ${e.nome}: ao enviar, a arte vai para a pasta Posts do Drive do espaço, em "<data> <título>".`
+    : `Espaço ${e?.nome || slug}: ainda sem pasta do Drive — configure em "Editar espaços" no painel antes de enviar.`;
 }
 
 async function carregarCliente() {
@@ -394,7 +410,7 @@ async function carregarCliente() {
   // cor abriam vazios na primeira vez (achado no teste de tela, 17/09/2026).
   if (estado.modelo) desenharCores();
 
-  desenharEnvioDoEspaco();
+  await atualizarFerramentas();
   const fonteDestaque = c.tokens?.tipografia?.headline_font || '—';
   $('assinatura').textContent = `${c.nome} · ${Object.keys(c.tokens.cores || {}).length} cores · ${fonteDestaque}`;
 
@@ -1117,7 +1133,7 @@ async function desenharAlvosDeFoto() {
     const b = document.createElement('button');
     b.id = 'btMontarMaterial';
     b.className = 'principal';
-    b.textContent = '📐 Montar com o material';
+    b.textContent = 'Montar com o material';
     b.title = 'Uma foto do material por quadro: a metade de cima na foto 1, a de baixo na foto 2';
     b.onclick = () => void montarComMaterial(material);
     alvo.append(b);
@@ -1456,7 +1472,7 @@ function perguntarRascunho(r) {
     folha.className = 'folha';
     folha.id = 'folhaRascunho';
     folha.innerHTML = `<div class="caixa" style="max-width:460px">
-      <h3>📝 Tem um rascunho desta peça</h3>
+      <h3>Tem um rascunho desta peça</h3>
       <div class="subtitulo">Salvo em ${quando}${n ? ` · ${n} cards` : ''}${r.nomeDemanda ? ` · ${escaparHtml(r.nomeDemanda)}` : ''}</div>
       ${texto ? `<div class="aviso" style="margin-top:12px">“${escaparHtml(String(texto).slice(0, 140))}”</div>` : ''}
       <div class="rodape">
@@ -1571,7 +1587,7 @@ async function aplicarRascunho(r, { silencioso = false, doLote = false } = {}) {
   barra.classList.remove('escondido');
   const rotulo = document.createElement('span');
   rotulo.className = 'subtitulo';
-  rotulo.textContent = doLote ? `📦 Montada pelo lote` : `📝 Rascunho de ${quando}`;
+  rotulo.textContent = doLote ? `Montada pelo lote` : `Rascunho de ${quando}`;
   const zero = document.createElement('button');
   zero.textContent = 'Começar do zero';
   zero.onclick = async () => {
@@ -1757,7 +1773,7 @@ function desenharChaveSoTexto() {
   rotulo.className = 'subtitulo';
   rotulo.textContent = estado.quadros.length ? `Card ${estado.quadroAtivo + 1}:` : 'Esta peça:';
   alvo.append(rotulo);
-  for (const [so, texto] of [[false, '🖼 Com foto'], [true, '𝐓 Só texto']]) {
+  for (const [so, texto] of [[false, 'Com foto'], [true, 'Só texto']]) {
     const b = document.createElement('button');
     b.dataset.soTexto = String(so);
     b.textContent = texto;
@@ -2504,6 +2520,16 @@ function aplicarTravasNaPrevia() {
 }
 
 /** Modos de mesclagem que o Chromium faz igual na prévia e no PNG, nos grupos do Photoshop. */
+// O olho e a trava em traço: o emoji muda de desenho (e de cor) entre o Mac e o Windows.
+const icone = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICONE_OLHO = {
+  aberto: icone('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/>'),
+  fechado: icone('<path d="M3 10c2 3 5 5 9 5s7-2 9-5M7 14.4 5.6 17M12 15v3M17 14.4l1.4 2.6"/>'),
+};
+const ICONE_TRAVA = {
+  fechada: icone('<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  aberta: icone('<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/>'),
+};
 const MODOS = [
   ['', [['normal', 'Normal']]],
   ['Escurecer', [['darken', 'Escurecer'], ['multiply', 'Multiplicação'], ['color-burn', 'Superexposição de cor']]],
@@ -2555,7 +2581,7 @@ function desenharCamadas() {
     linha.draggable = true;
     const modo = k.modo?.[c.id];
     const temFx = !!(k.efeitos?.[c.id] && Object.keys(k.efeitos[c.id]).length);
-    linha.innerHTML = `<button class="olho" title="Mostrar / esconder (⌥ clique: só esta)">${ocultas.has(c.id) ? '◌' : '👁'}</button><button class="trava${travadas.has(c.id) ? ' on' : ''}" title="Travar: não arrasta na prévia">${travadas.has(c.id) ? '🔒' : '🔓'}</button><span class="th"></span><span class="nome"><b></b><small></small></span><button class="sobe" title="Para a frente">↑</button><button class="desce" title="Para trás">↓</button>`;
+    linha.innerHTML = `<button class="olho" title="Mostrar / esconder (⌥ clique: só esta)">${ocultas.has(c.id) ? ICONE_OLHO.fechado : ICONE_OLHO.aberto}</button><button class="trava${travadas.has(c.id) ? ' on' : ''}" title="Travar: não arrasta na prévia">${travadas.has(c.id) ? ICONE_TRAVA.fechada : ICONE_TRAVA.aberta}</button><span class="th"></span><span class="nome"><b></b><small></small></span><button class="sobe" title="Para a frente">↑</button><button class="desce" title="Para trás">↓</button>`;
     miniaturaDaCamada(linha.querySelector('.th'), c.el, doModelo.get(c.id));
     const b = linha.querySelector('b');
     b.textContent = nome;
@@ -2637,19 +2663,25 @@ function miniaturaDaCamada(th, el, doModelo) {
 
 // ------------------------------------------------------------- mockup V2: abas, blocos recolhíveis e a marca
 
+/** Em que abas a moldura de mover a camada aparece: Camadas, e Marca — a biblioteca mora lá desde o visual
+ *  Muro (31/12/2026), e o que se insere dela se move na hora, sem trocar de aba. */
+function abaDaMoldura() {
+  return ['camadas', 'marca'].includes(document.querySelector('#abasLat .on')?.dataset.aba);
+}
+
 /** Abas da coluna da direita: Camadas · Histórico · Notas · Marca (lembrada). */
 function trocarAba(aba) {
   for (const b of document.querySelectorAll('#abasLat [data-aba]')) b.classList.toggle('on', b.dataset.aba === aba);
   for (const el of document.querySelectorAll('#lateral > [data-aba]')) el.classList.toggle('fora-da-aba', el.dataset.aba !== aba);
   try { localStorage.setItem('abaLateral', aba); } catch { /* sem memória */ }
   if (aba === 'marca') desenharPainelDaMarca();
-  if (aba === 'camadas') setTimeout(desenharMoldaDaCamada, 0); else $('moverCamada')?.classList.add('escondido');
+  if (abaDaMoldura()) setTimeout(desenharMoldaDaCamada, 0); else $('moverCamada')?.classList.add('escondido');
 }
 for (const b of document.querySelectorAll('#abasLat [data-aba]')) b.onclick = () => trocarAba(b.dataset.aba);
 trocarAba((() => { try { return localStorage.getItem('abaLateral') || 'camadas'; } catch { return 'camadas'; } })());
 
 /** Os blocos do formulário que se usa pouco ficam recolhíveis (clique no título), lembrado. */
-const RECOLHIVEIS = ['Identidade do cliente', 'Acabamento', 'Logo e seta', 'Cores desta peça', 'Demanda do ClickUp', 'Foto'];
+const RECOLHIVEIS = ['Identidade do cliente', 'Acabamento', 'Logo e seta', 'Cores desta peça', 'Demanda', 'Foto'];
 for (const fs of document.querySelectorAll('.controles fieldset')) {
   const leg = fs.querySelector(':scope > legend');
   const nome = leg?.textContent.trim();
@@ -2667,7 +2699,7 @@ function recolherDemanda(d) {
   const fs = [...document.querySelectorAll('.controles fieldset')].find((f) => /^Demanda/.test(f.querySelector(':scope > legend')?.textContent.trim() || ''));
   if (!fs) return;
   const leg = fs.querySelector(':scope > legend');
-  leg.textContent = d?.nome ? `Demanda: ${d.nome.slice(0, 48)}${d.nome.length > 48 ? '…' : ''}` : 'Demanda do ClickUp';
+  leg.textContent = d?.nome ? `Demanda: ${d.nome.slice(0, 48)}${d.nome.length > 48 ? '…' : ''}` : 'Demanda';
   fs.classList.toggle('fechado', !!d?.nome);
 }
 
@@ -2767,7 +2799,7 @@ function desenharMoldaDaCamada() {
   const caixa = $('moverCamada');
   const el = molduraDaCamada(estado.camadaSel);
   if (!el) $('tamanhoCamada')?.classList.add('escondido');
-  if (!el || $('listaCamadas').classList.contains('fora-da-aba')) { caixa.classList.add('escondido'); return; }
+  if (!el || !abaDaMoldura()) { caixa.classList.add('escondido'); return; }
   const k = escalaDaPrevia();
   const r = el.getBoundingClientRect();
   if (!r.width || !r.height) { caixa.classList.add('escondido'); return; }
@@ -3173,6 +3205,11 @@ function desenharGrupo() {
   x.onclick = (e) => { e.stopPropagation(); limparGrupo(); };
   barra.append(x);
   caixa.classList.remove('escondido');
+  // a moldura da arte corta o que sai dela: a barra anda para dentro quando o grupo está na beirada
+  const meio = caixa.offsetLeft + caixa.offsetWidth / 2;
+  const meia = barra.offsetWidth / 2 + 4;
+  const larguraDaMoldura = document.querySelector('.moldura').clientWidth;
+  barra.style.marginLeft = `${Math.max(meia, Math.min(larguraDaMoldura - meia, meio)) - meio}px`;
 }
 
 /** Mostra o grupo deslocado (sem gravar): as camadas pela posição, os textos pelo desloc deles. */
@@ -3730,7 +3767,7 @@ function abrirGerenciarFotos() {
       <div class="subtitulo">${lista.length} foto(s). Marque as que não servem e apague. Sai do app (e do outro computador, pela sincronia); o arquivo original no seu computador fica.</div>
       <div class="linha solta" style="margin-top:8px;gap:8px">
         <button id="gfTodas">Marcar todas</button><button id="gfNenhuma">Desmarcar</button>
-        <button id="gfApagar" class="apagar" disabled>🗑 Apagar as marcadas</button>
+        <button id="gfApagar" class="apagar" disabled>Apagar as marcadas</button>
         <span class="subtitulo" id="gfConta"></span>
       </div>
       <div class="gerenciar-fotos" id="gfGrade"></div>
@@ -3749,7 +3786,7 @@ function abrirGerenciarFotos() {
       caixa.querySelector('#gfConta').textContent = marcadas.size ? `${marcadas.size} marcada(s)` : '';
       const b = caixa.querySelector('#gfApagar');
       b.disabled = !marcadas.size;
-      b.textContent = `🗑 Apagar as marcadas${marcadas.size ? ` (${marcadas.size})` : ''}`;
+      b.textContent = `Apagar as marcadas${marcadas.size ? ` (${marcadas.size})` : ''}`;
       b.classList.remove('confirmar');
     };
     conta();
@@ -4011,6 +4048,7 @@ function ligarEscolhaDeTexto() {
 function editarTextoNoCampo(slot) {
   const campo = document.querySelector(`#campos [data-slot="${CSS.escape(slot)}"]`);
   if (!campo) return;
+  mostrarPassoDe(campo); // o campo mora no passo Texto (muro.js)
   campo.scrollIntoView({ block: 'center', behavior: 'smooth' });
   campo.focus();
   campo.select?.();
@@ -4084,8 +4122,11 @@ function posicionarBarraTexto() {
   const moldura = document.querySelector('.moldura');
   const alto = moldura.clientHeight;
   let topo = r.bottom * k + 8;
-  if (topo > alto - 44) topo = Math.max(4, r.top * k - 44); // sem espaço embaixo: vai em cima
-  barra.style.left = `${Math.max(150, Math.min(moldura.clientWidth - 150, ((r.left + r.right) / 2) * k))}px`;
+  // a barra mede o que mede (quebra linha na moldura estreita): meia largura de cada lado, nunca cortada
+  const meia = barra.offsetWidth / 2 + 4;
+  const altoDaBarra = barra.offsetHeight + 4;
+  if (topo > alto - altoDaBarra) topo = Math.max(4, Math.min(r.top * k - altoDaBarra - 4, alto - altoDaBarra));
+  barra.style.left = `${Math.max(meia, Math.min(moldura.clientWidth - meia, ((r.left + r.right) / 2) * k))}px`;
   barra.style.top = `${topo}px`;
 }
 
@@ -5538,9 +5579,9 @@ function aplicarFormatoDoModelo(m) {
   $('guia').classList.toggle('escondido', !temCorte || !$('verGuia').checked);
   $('verGuia').closest('label').classList.toggle('escondido', !temCorte);
   const etiqueta = document.querySelector('.guia .etiqueta');
-  if (etiqueta) etiqueta.textContent = `área segura ${quadrado} × ${quadrado} — o que aparece na grade do perfil`;
-  $('formatoDoModelo').textContent = `${rotuloDoTipo(m.tipo)}: ${m.largura} × ${m.altura}. ⌘+Enter gera.`;
-  $('btGerar').textContent = m.tipo === 'carrossel' ? 'Gerar carrossel' : m.tipo === 'capa' ? 'Gerar capa' : 'Gerar peça';
+  if (etiqueta) etiqueta.textContent = `área segura ${quadrado} × ${quadrado}`; // curta: o resto está na dica do "área segura" em cima do palco
+  $('formatoDoModelo').textContent = `${rotuloDoTipo(m.tipo)}: ${m.largura} × ${m.altura}. ⌘+Enter pinta.`;
+  $('btGerar').textContent = m.tipo === 'carrossel' ? 'Pintar carrossel' : m.tipo === 'capa' ? 'Pintar capa' : 'Pintar peça';
   ajustarEscala();
 }
 
@@ -6128,6 +6169,7 @@ async function puxarDemandaDeFato(entrada) {
   if (velha()) return;
   zerarPeca();
   estado.demanda = d;
+  desenharEnvioDoEspaco(); // a do Cadu não avisa o ClickUp
   $('tarefa').value = d.id || '';
   recolherDemanda(d);
   $('listaCapas').innerHTML = '';
@@ -6400,7 +6442,7 @@ function desenharLinksDaDemanda(d) {
     const rotulo = PAPEL[l.papel] ? `${PAPEL[l.papel]} · ${l.rotulo}` : l.rotulo;
     linha.append(botaoDeLink(`${rotulo} ↗`, () => window.gerador.abrirLink(l.url), l.url));
     if (l.tipo === 'pasta' || l.tipo === 'arquivo') {
-      const ver = botaoDeLink('👁 Ver aqui', () => void abrirFolhaMaterial(l, d));
+      const ver = botaoDeLink('Ver aqui', () => void abrirFolhaMaterial(l, d));
       ver.className = 'principal';
       linha.append(ver);
     }
@@ -6412,8 +6454,8 @@ function desenharLinksDaDemanda(d) {
     linha.className = 'linha solta';
     linha.id = 'linhaFotosDaPasta';
     linha.append(
-      botaoDeLink('🎲 Sortear de novo', () => void tentar(() => distribuirFotosDaPasta({ deNovo: true }), 'sortear as fotos'), 'Outra combinação das fotos da pasta da copy, em todos os cards'),
-      botaoDeLink(estado.modelo?.tipo === 'carrossel' ? '🎲 Outra foto neste card' : '🎲 Outra foto', () => void tentar(() => outraFotoDaPasta(), 'trocar a foto'), 'Uma foto da mesma pasta que não está em nenhum card'),
+      botaoDeLink('Sortear de novo', () => void tentar(() => distribuirFotosDaPasta({ deNovo: true }), 'sortear as fotos'), 'Outra combinação das fotos da pasta da copy, em todos os cards'),
+      botaoDeLink(estado.modelo?.tipo === 'carrossel' ? 'Outra foto neste card' : 'Outra foto', () => void tentar(() => outraFotoDaPasta(), 'trocar a foto'), 'Uma foto da mesma pasta que não está em nenhum card'),
     );
     alvo.append(linha);
   }
@@ -6483,7 +6525,7 @@ function desenharSortearDoCliente() {
   const b = $('btSortearCliente');
   const tem = pastasDeFotosDoCliente().length > 0;
   b.classList.toggle('escondido', !tem);
-  b.textContent = estado.modelo?.tipo === 'carrossel' ? '🎲 Sortear nos cards' : '🎲 Sortear foto';
+  b.textContent = estado.modelo?.tipo === 'carrossel' ? 'Sortear nos cards' : 'Sortear foto';
 }
 
 /**
@@ -6524,8 +6566,8 @@ async function distribuirFotosDaPasta({ deNovo = false, fonte = 'copy' } = {}) {
     ? ` ⚠ ${repetidas.length} já usada(s) antes: ${repetidas.map((f) => `${f.nome} (${dataCurta(f.jaUsada.quando)}${f.jaUsada.demanda ? ` · ${f.jaUsada.demanda.slice(0, 40)}` : ''})`).join(', ')} — a pasta não tinha fotos novas para todos.`
     : '';
   const resumo = `${deNovo ? 'de novo: ' : ''}${escolhidas.length} foto(s) sorteada(s) ${deOnde} (${imagens.length} ${doCliente ? 'nas pastas' : 'na pasta'})`;
-  recado(`🎲 ${resumo}.${aviso}`, aviso ? 'atencao' : 'bom');
-  return { resumo: `🎲 ${resumo}${repetidas.length ? ` · ⚠ ${repetidas.length} já usada(s)` : ''}`, escolhidas };
+  recado(`${resumo}.${aviso}`, aviso ? 'atencao' : 'bom');
+  return { resumo: `${resumo}${repetidas.length ? ` · ⚠ ${repetidas.length} já usada(s)` : ''}`, escolhidas };
 }
 
 async function outraFotoDaPasta() {
@@ -6537,7 +6579,7 @@ async function outraFotoDaPasta() {
   const local = await baixarDoDrive({ tarefa: estado.demanda?.id, id: f.id, nome: f.nome });
   estado.fotoAlvo = 1;
   escolherFoto(local, `da pasta da copy: ${f.nome}`);
-  recado(`🎲 ${f.nome}${f.jaUsada ? ` — ⚠ já usada em ${dataCurta(f.jaUsada.quando)}` : ''}.`, f.jaUsada ? 'atencao' : 'bom');
+  recado(`${f.nome}${f.jaUsada ? ` — ⚠ já usada em ${dataCurta(f.jaUsada.quando)}` : ''}.`, f.jaUsada ? 'atencao' : 'bom');
 }
 
 /**
@@ -6568,7 +6610,7 @@ function desenharComentarios(d, alvo) {
       linha.className = 'linha solta';
       for (const l of c.links) {
         linha.append(botaoDeLink(`${l.rotulo} ↗`, () => window.gerador.abrirLink(l.url), l.url));
-        if (l.tipo === 'pasta' || l.tipo === 'arquivo') linha.append(botaoDeLink('👁 Ver aqui', () => void abrirFolhaMaterial(l, d)));
+        if (l.tipo === 'pasta' || l.tipo === 'arquivo') linha.append(botaoDeLink('Ver aqui', () => void abrirFolhaMaterial(l, d)));
       }
       caixa.append(linha);
     }
@@ -7228,7 +7270,7 @@ async function abrirFolhaMaterial(link, demanda, { titulo = 'Material da tarefa'
       item.className = 'mat-item';
       item.dataset.tipo = a.tipo;
       const medida = a.largura ? ` · ${a.largura}×${a.altura}` : '';
-      const icone = { imagem: '', video: '🎬 vídeo', outro: '📄 arquivo' }[a.tipo];
+      const icone = { imagem: '', video: 'vídeo', outro: 'arquivo' }[a.tipo];
       // pelo DOM, não por innerHTML: o nome vem do Drive e pode ter < ou "
       const vazio = document.createElement('div');
       vazio.className = 'mat-vazio';
@@ -7704,7 +7746,7 @@ $('btFotosDrive').onclick = async () => {
     const lista = document.getElementById('escolhaPasta');
     links.forEach((url, i) => {
       const b = document.createElement('button');
-      b.textContent = `📁 Pasta ${i + 1} · …${url.slice(-18)}`;
+      b.textContent = `Pasta ${i + 1} · …${url.slice(-18)}`;
       b.title = url;
       b.onclick = () => { f.fechar(); void abrir(url, `Fotos do cliente — pasta ${i + 1}`); };
       lista.append(b);
@@ -7740,7 +7782,7 @@ function desenharMelhorar() {
   b.classList.toggle('escondido', !p);
   if (!p) return;
   const m = estado.fotoMedidas;
-  b.textContent = `✨ Melhorar ${p.escala}`;
+  b.textContent = `Melhorar ${p.escala}`;
   b.title =
     `A foto tem ${m.largura}×${m.altura} e a peça pede ${estado.modelo?.largura || 1080}×${estado.modelo?.altura || 1920} — ela entra esticada ${p.fator}x. ` +
     `Melhorar usa IA (Magnific) e gasta ~90 créditos.`;
@@ -8015,7 +8057,7 @@ async function enviarDeFato() {
         pecaId: estado.pecaId,
         data: $('data').value.trim() || null,
         tarefa: estado.demanda?.id || null,
-        avisarClickUp: espacoDoClienteAberto() === 'principal' && $('avisarClickUp').checked,
+        avisarClickUp: podeAvisarClickUp() && $('avisarClickUp').checked,
         cards: cards.length ? cards : null,
       }),
     'enviar',
@@ -8024,8 +8066,7 @@ async function enviarDeFato() {
 
   const quais = r.cards?.length ? ` (só ${r.cards.length === 1 ? 'o card' : 'os cards'} ${listaDeCards(r.cards)})` : r.arquivos > 1 ? ` (${r.arquivos} cards)` : '';
   const partes = [`${r.substituiu ? 'Substituído' : 'Enviado'}${quais} em ${r.caminho}`];
-  if (r.espaco) partes.push('sem ClickUp neste espaço');
-  else if (!$('avisarClickUp').checked) partes.push('ClickUp não avisado (caixa desmarcada)');
+  if (podeAvisarClickUp() && !$('avisarClickUp').checked) partes.push('ClickUp não avisado (caixa desmarcada)');
   // o carrossel ficou menor que o que já estava na pasta: os de número maior são da versão antiga
   if (r.sobrando?.length) partes.push(`⚠ na pasta ainda ${r.sobrando.length === 1 ? 'há' : 'há'} ${r.sobrando.join(', ')} de uma versão anterior — apague no Drive`);
 
@@ -8035,7 +8076,7 @@ async function enviarDeFato() {
     if (r.ciclo.comentario) partes.push(`comentário — ${r.ciclo.comentario}`);
     if (r.ciclo.status) partes.push(`status — ${r.ciclo.status}`);
     if (r.ciclo.responsavel) partes.push(`responsável — ${r.ciclo.responsavel}`);
-  } else if (!r.tarefa && !r.espaco) {
+  } else if (!r.tarefa && podeAvisarClickUp()) {
     partes.push('sem tarefa vinculada: o ClickUp não foi avisado');
   }
 
@@ -8130,7 +8171,7 @@ $('btDrive').onclick = async () => {
   if (!pastas) return;
   for (const p of pastas) {
     const b = document.createElement('button');
-    b.textContent = '📁 ' + p.curto;
+    b.textContent = p.curto;
     b.onclick = () => window.gerador.abrirLink(p.url);
     alvo.appendChild(b);
   }
@@ -8410,31 +8451,37 @@ function filtroDeDemandas(el, chave, redesenhar, { prontos = null } = {}) {
 
 const TIPO_CURTO = { capa: 'Capa', estatico: 'Estático', carrossel: 'Carrossel', story: 'Story', reels: 'Reels', outro: 'Outro' };
 
+let pedidoDasCapas = 0; // trocou de cliente ou de botão no meio: a resposta velha não desenha
 async function listarCapas(minhas) {
+  const pedido = ++pedidoDasCapas;
   const alvo = $('listaCapas');
   alvo.innerHTML = '<div class="subtitulo">buscando…</div>';
   $('btMinhas').classList.toggle('principal', minhas);
   $('btTodas').classList.toggle('principal', !minhas);
 
+  const r = minhas ? await tentar(() => window.gerador.minhasDemandas({ espaco: espacoDoClienteAberto() }), 'listar demandas') : null;
   const lista = minhas
-    ? (await tentar(() => window.gerador.minhasDemandas(), 'listar demandas'))?.demandas
+    ? r?.demandas
     : (await tentar(() => window.gerador.capasAbertas({ minhas: false }), 'listar capas'))?.capas
         .map((c) => ({ ...c, tipo: 'capa', temModelo: true }));
-  if (!lista) return;
-  demandasDoEstudio = { lista, minhas };
+  if (!lista || pedido !== pedidoDasCapas) return;
+  demandasDoEstudio = { lista, minhas, avisos: r?.avisos || [] };
   desenharDemandasDoEstudio();
 }
 let demandasDoEstudio = { lista: [], minhas: true };
 let filtroEstudio = null;
 function desenharDemandasDoEstudio() {
   const { lista, minhas } = demandasDoEstudio;
+  // o arquivo da pasta que não deu para ler aparece, com o porquê
+  const ruins = demandasDoEstudio.avisos || [];
+  const avisos = ruins.length ? `<div class="aviso">${ruins.length} arquivo(s) da pasta não foram lidos: ${ruins.map(escaparHtml).join(' · ')}</div>` : '';
   const alvo = $('listaCapas');
   filtroEstudio ||= filtroDeDemandas($('filtroDemandasEstudio'), 'estudio', desenharDemandasDoEstudio);
   const vistas = filtroEstudio.aplicar(lista);
   alvo.innerHTML = '';
 
   if (!lista.length) {
-    alvo.innerHTML = `<div class="subtitulo">${minhas ? 'Nenhuma demanda aberta no seu nome.' : 'Nenhuma capa aberta.'}</div>`;
+    alvo.innerHTML = `<div class="subtitulo">${ligadas.fonte === 'cadu' ? 'Nenhuma demanda aberta na pasta do Cadu.' : minhas ? 'Nenhuma demanda aberta no seu nome.' : 'Nenhuma capa aberta.'}</div>${avisos}`;
     return;
   }
   if (!vistas.length) { alvo.innerHTML = filtroEstudio.vazio(); return; }
@@ -8455,6 +8502,7 @@ function desenharDemandasDoEstudio() {
     };
     alvo.appendChild(b);
   }
+  if (avisos) alvo.insertAdjacentHTML('beforeend', avisos);
   $('infoDemanda').textContent = `${lista.length} ${minhas ? 'demanda(s) suas' : 'capa(s) no total'}`;
 }
 

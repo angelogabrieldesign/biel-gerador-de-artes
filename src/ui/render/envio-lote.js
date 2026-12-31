@@ -66,7 +66,7 @@ const envioLote = (() => {
     folha.id = 'envioConferencia';
     folha.innerHTML = `<div class="caixa envio-caixa" role="dialog" aria-label="Conferência final do envio">
       <h3>Conferência final</h3>
-      <div class="subtitulo">Sobe cada peça à pasta do dia no Drive e avisa a copy no ClickUp, uma demanda por vez.</div>
+      <div class="subtitulo" id="envioComo">Sobe cada peça à pasta do dia no Drive e avisa a copy no ClickUp, uma demanda por vez.</div>
       <div class="envio-copy" id="envioCopy">conferindo a copy no ClickUp…</div>
       <div class="envio-lista" id="envioLista"></div>
       <div class="aviso atencao envio-pergunta" id="envioPergunta"></div>
@@ -130,7 +130,12 @@ const envioLote = (() => {
       lista.append(linha);
     }
     const copy = c.folha.querySelector('#envioCopy');
-    if (!c.copy) copy.textContent = 'conferindo a copy no ClickUp…';
+    if (conf.semClickUp) {
+      c.folha.querySelector('#envioComo').textContent = 'Sobe cada peça à pasta do dia no Drive, uma demanda por vez.';
+      c.folha.querySelector('#envioConfirmar').textContent = 'Enviar';
+    }
+    if (conf.semClickUp) copy.textContent = !c.copy ? 'conferindo se a demanda mudou no Cadu…' : c.copy.semRede ? 'não deu para conferir se a demanda mudou (sem rede)' : conf.emDestaque ? 'confira o que está em destaque' : 'nenhuma demanda mudou depois da preparação';
+    else if (!c.copy) copy.textContent = 'conferindo a copy no ClickUp…';
     else if (c.copy.semRede) copy.textContent = 'não deu para conferir se a copy mudou (sem rede ou o ClickUp limitou) — confira no ClickUp se precisar';
     else copy.textContent = Object.keys(c.copy.mudou || {}).length ? 'a copy de alguma demanda mudou depois da preparação — está em destaque' : 'a copy de nenhuma delas mudou depois da preparação';
     const pergunta = c.folha.querySelector('#envioPergunta');
@@ -147,6 +152,7 @@ const envioLote = (() => {
     const c = ev.conferencia;
     if (!c) return;
     const botao = c.folha.querySelector('#envioConfirmar');
+    const rotulo = botao.textContent;
     botao.disabled = true;
     botao.textContent = 'começando…';
     try {
@@ -157,7 +163,7 @@ const envioLote = (() => {
     } catch (erro) {
       // a recusa fica na própria conferência: ele vê por que não começou
       c.folha.querySelector('#envioPergunta').textContent = erro.message;
-      botao.textContent = 'Enviar e avisar';
+      botao.textContent = rotulo;
       dizer(erro.message);
     }
     redesenhar();
@@ -169,7 +175,7 @@ const envioLote = (() => {
   function prepararBotao(b, lote) {
     const s = estadoDoBotao(lote);
     b.textContent = textoDoBotao(s);
-    b.title = s.desligado ? s.porque : 'Confere antes; depois sobe ao Drive e avisa a copy, uma demanda por vez';
+    b.title = s.desligado ? s.porque : (lote?.demandas || []).some((d) => !/^ad:/.test(d.tarefa)) ? 'Confere antes; depois sobe ao Drive e avisa a copy, uma demanda por vez' : 'Confere antes; depois sobe ao Drive, uma demanda por vez';
     b.disabled = s.desligado;
     b.onclick = () => void abrirConferencia(lote.id);
     return s;
@@ -265,6 +271,7 @@ const envioLote = (() => {
   async function acaoDoItem(lote, l, acao) {
     if (acao === 'avisar') return pedir(() => window.gerador.loteEnviarFalhas({ id: lote.id, so: [l.tarefa] }));
     if (acao === 'pasta' && l.link) { await window.gerador.abrirLink(l.link); return null; }
+    if (acao === 'clickup' && /^ad:/.test(l.tarefa)) return null; // a do Cadu não tem página
     if (acao === 'clickup') { await window.gerador.abrirLink(urlDaTarefa(l.tarefa)); return null; }
     if (acao === 'revisao' && typeof revisaoLote !== 'undefined') return revisaoLote.abrir(lote.id, { tarefa: l.tarefa });
     return null;

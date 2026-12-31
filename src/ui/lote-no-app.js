@@ -189,7 +189,9 @@ function criar({
     }
   }
 
-  async function conferirRede() {
+  /** Só pergunta ao ClickUp se há demanda dele no lote: a do Cadu (`ad:…`) vem da pasta do Drive. */
+  async function conferirRede(tarefas) {
+    if (tarefas.length && tarefas.every((t) => /^ad:/.test(String(t)))) return;
     try {
       await conferirClickUp();
     } catch (e) {
@@ -206,7 +208,7 @@ function criar({
     const unicas = [...new Set((tarefas || []).map((t) => clickup.idDaTarefa(t)).filter(Boolean))];
     if (!unicas.length) throw new Error('escolha ao menos uma demanda');
     lotes.conferirLimite(unicas.length);
-    await conferirRede();
+    await conferirRede(unicas);
     if (filho) throw new Error(ocupado()); // dois cliques no meio da conferência
     return lancar({ tarefas: unicas });
   }
@@ -241,7 +243,7 @@ function criar({
     const lote = lotes.ler(id);
     conferirParado(lote, id);
     if (!lotes.retomar(lote).length) throw new Error(`o lote ${id} não tem nada a preparar`);
-    await conferirRede();
+    await conferirRede(lote.demandas.map((d) => d.tarefa));
     return lancar({ id: lote.id });
   }
 
@@ -255,7 +257,7 @@ function criar({
     if (filho) throw new Error(ocupado());
     const lote = lotes.ler(id);
     conferirParado(lote, id);
-    await conferirRede();
+    await conferirRede([tarefa]);
     if (filho) throw new Error(ocupado());
     return lancar({ refazer: { id: lote.id, tarefa: clickup.idDaTarefa(tarefa), sim: !!sim, mesmoModelo: !!mesmoModelo, motivo: String(motivo || '') } }, { esperarFim: true });
   }
@@ -284,7 +286,7 @@ function criar({
     const lote = lotes.ler(id);
     conferirParado(lote, id);
     if (lote.estado === 'preparando') throw new Error(`o lote ${lote.id} ficou pela metade — continue ou descarte o preparo antes de enviar`);
-    await conferirRede();
+    await conferirRede(lote.demandas.map((d) => d.tarefa));
     if (filho) throw new Error(ocupado());
     atual = lote;
     return lancar({ id: lote.id, falhas: !!falhas, so: so ? [].concat(so).map((t) => clickup.idDaTarefa(t)) : null }, { tipo: 'enviar' });

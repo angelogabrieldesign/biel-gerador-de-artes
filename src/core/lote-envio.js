@@ -319,9 +319,11 @@ async function enviarLote({ loteId, avisar = false, falhas = false, so = null },
     }
 
     // UM GET da tarefa (AC 4), antes do Drive: o nome (fora do carrossel) e a copy
+    // a demanda do Cadu não é tarefa do ClickUp: nada a ler nem a avisar lá, e a data é a da demanda
+    const doCadu = require('./demandas-do-design.js').ehDoDesign(dem.tarefa);
     let nomeLido = null;
-    const precisaNome = !env.drive && tipo !== 'carrossel';
-    const precisaCopy = avisar && env.ciclo.copia !== 'feito';
+    const precisaNome = !doCadu && !env.drive && tipo !== 'carrossel';
+    const precisaCopy = !doCadu && avisar && env.ciclo.copia !== 'feito';
     if (precisaNome || precisaCopy) {
       const t = await passo('tarefa', env, () => d.lerTarefa(dem.tarefa));
       nomeLido = t.name || null;
@@ -334,7 +336,9 @@ async function enviarLote({ loteId, avisar = false, falhas = false, so = null },
     }
 
     if (!env.drive) {
-      const data = clickup.dataDoNome(nomeLido || dem.nome || '');
+      // lote de versão anterior não guardou a data: melhor parar que mandar para a pasta do dia errado
+      if (doCadu && dem.dataPostagem === undefined) throw new Falha('conferir', 'este lote é de uma versão anterior e não guardou a data da demanda — refaça a demanda na revisão', { retomavel: false });
+      const data = doCadu ? dem.dataPostagem || null : clickup.dataDoNome(nomeLido || dem.nome || '');
       if (!doEstudio && !env.pecaId) {
         // a prévia que ele viu, antes de copiar (o arquivo da pasta do lote)
         if (!igualAoAprovado((rev.arquivos || []).map((a) => a.caminho), rev.arquivos)) {
@@ -391,6 +395,10 @@ async function enviarLote({ loteId, avisar = false, falhas = false, so = null },
       }
     }
 
+    if (doCadu) {
+      Object.assign(env, { situacao: 'enviada', etapa: null, motivo: null, retomavel: false, semClickUp: true });
+      return;
+    }
     if (!avisar) {
       Object.assign(env, { situacao: 'enviada', motivo: 'sem aviso à copy (rode com --avisar)', retomavel: true });
       return;

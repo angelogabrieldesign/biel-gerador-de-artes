@@ -573,3 +573,61 @@ test('9.4b: cede a vez — com ele gerando, a demanda em curso termina e a próx
   assert.equal(r.lote.envio.estado, 'cancelado');
   assert.deepEqual(r.relatorio.linhas.map((x) => x.tipo), ['nao-enviada', 'nao-enviada']);
 });
+
+test('demanda do Cadu no lote: não toca no ClickUp, vai para o dia dela e uma não escreve por cima da outra', async () => {
+  // o ClickUp falso recusa tudo: se algum passo o chamar, o lote para
+  const ids = ['ad:principal:post-1', 'ad:principal:post-2'];
+  const daPasta = (id) => ({ ...capa(id), nome: 'Dra. Cliente Envia — Promo', dataPostagem: '2026-10-28' });
+  const r = await prepararLote({ tarefas: ids }, { ...prep, lerDemanda: async (t) => daPasta(t) });
+  for (const t of ids) assert.equal(revisao.aprovar(r.lote.id, t).ok, true);
+  const f = falsos({}, { recusado: true });
+  const out = await enviarLote({ loteId: r.lote.id, avisar: true }, f.deps, semEspera);
+  assert.deepEqual(f.ev.filter((e) => e[0] === 'clickup'), []);
+  assert.deepEqual([...new Set(f.ev.filter((e) => e[1] === 'destino').map((e) => e[3]))], ['2026-10-28']);
+  assert.equal(new Set(f.dosDrive().map((e) => e[3])).size, 2, 'dois arquivos, dois nomes');
+  assert.ok(f.dosDrive().every((e) => !e[3].includes(':')), 'o Windows não aceita ":"');
+  assert.deepEqual(out.relatorio.totais, { enviadas: 2, avisadas: 0, semAviso: 0, falharam: 0, naoEnviadas: 0 });
+  assert.equal(linha(out, ids[0]).texto, 'enviada (nova)');
+});
+
+test('demanda do Cadu: a conta Google do espaço no preparo, a pergunta sem ClickUp e o lote antigo sem data', async () => {
+  const drive = require('../src/core/drive.js');
+  const painel = require('../src/core/lote-envio-painel.js');
+  const id = 'ad:loja:post-9';
+  const contas = [];
+  const lerDemanda = async (t) => { contas.push(drive.contaAgora()); return { ...capa(t), nome: 'Dra. Cliente Envia — 24/7', dataPostagem: null }; };
+  const r = await prepararLote({ tarefas: [id] }, { ...prep, lerDemanda });
+  assert.deepEqual([contas, drive.contaAgora()], [['loja'], 'principal'], 'a do espaço durante, a de antes depois');
+  assert.equal(revisao.aprovar(r.lote.id, id).ok, true);
+  const lote = ler(r.lote.id);
+  assert.equal(lote.demandas[0].dataPostagem, null, 'sem data é sem data: o "24/7" do título não vira dia');
+  const conf = painel.conferenciaFinal(lote, []);
+  assert.deepEqual([conf.pergunta, conf.semClickUp], ['Enviar 1 peça?', true]);
+  // lote gravado por versão anterior, sem o campo da data: para, em vez de ir para a pasta de hoje
+  delete lote.demandas[0].dataPostagem;
+  lotes.gravar(lote);
+  const f = falsos({}, { recusado: true });
+  const out = await enviarLote({ loteId: lote.id }, f.deps, semEspera);
+  assert.match(linha(out, id).texto, /versão anterior.*refaça/);
+  assert.equal(f.dosDrive().length, 0);
+  // uma falha no Drive não oferece "abrir a tarefa no ClickUp": ela não existe lá
+  const falhou = ler(lote.id);
+  falhou.demandas[0].envio = { ...falhou.demandas[0].envio, situacao: 'falhou', etapa: 'Drive', motivo: 'sem espaço' };
+  assert.deepEqual(painel.relatorioNaTela(falhou).linhas[0].botoes, []);
+});
+
+test('cancelamento recebido entre demandas impede iniciar a próxima', async () => {
+  let cancelou = false;
+  const lidas = [];
+  const tarefas = ['cancelar-a', 'cancelar-b'];
+  const r = await prepararLote({ tarefas }, {
+    ...prep,
+    lerDemanda: async (t) => { lidas.push(t); return capa(t); },
+  }, {
+    cancelado: () => cancelou,
+    aoTerminar: () => setImmediate(() => { cancelou = true; }),
+  });
+  assert.deepEqual(lidas, [tarefas[0]]);
+  assert.equal(r.lote.estado, 'cancelado');
+  assert.equal(r.lote.demandas[1].situacao, 'não preparada');
+});
